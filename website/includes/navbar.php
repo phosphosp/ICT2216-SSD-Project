@@ -1,0 +1,14 @@
+<nav>
+    <ul>
+        <li><a href="/index">Home</a></li>
+        <li><a href="/products">Products</a></li>
+
+        <?php if ($loggedin): ?>
+            <li><a href="/cart">Cart</a></li>
+            <li><a href="/userpage">Account</a></li>
+        <?php else: ?>
+            <li><a href="/login">Login</a></li>
+            <li><a href="/register">Register</a></li>
+        <?php endif; ?>
+    </ul>
+</nav>
