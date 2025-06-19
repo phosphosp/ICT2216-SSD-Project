@@ -1,0 +1,74 @@
+## Setup Instructions
+
+1. **Prerequisites:**
+
+   * Docker Desktop (Windows 11 compatible).
+      * Docker Desktop for Windows: Download and install from (https://www.docker.com/products/docker-desktop).
+
+   * WSL 2 (Windows Subsystem for Linux).
+      * To install WSL 2, open a terminal and run:
+      
+         ```bash
+         wsl --install
+         ```
+
+2. **Configuration:**
+
+   * Clone the repository to your local machine and navigate into the root project directory:
+
+     ```bash
+     git clone https://github.com/phosphosp/ICT2216-SSD-Project.git
+     cd ICT2216-SSD-Project
+     ```
+     
+   * Create an `.env` file and fill in the necessary values. Follow the `.env.example` file.
+
+3. **Run the Application:**
+
+   * Launch using Docker Compose:
+
+      ```bash
+      docker-compose up --build
+      ```
+
+   * This will build the PHP container, MySQL database, and the Nginx web server.
+
+4. **Stop the Application:**
+
+   * To stop the containers safely:
+
+      ```bash
+      Ctrl + C
+      ```
+
+5. **Clean Up (Optional):**
+
+   * If you want to stop and remove all containers and volumes:
+
+      ```bash
+      docker-compose down -v
+      ```
+   * This will permanently delete the MySQL database and any data stored in it.
+   * Volumes are used to persist data between container restarts, so removing them will reset your environment to a clean state as if it's the first time running the project.
+
+6. **Access the Website:**
+
+   * Once running, open your browser and go to:
+
+      ```
+      http://localhost:8080
+      ```
+
+7. **Access the Database (Optional):**
+
+   * You can use **MySQL Workbench** to inspect the database.
+
+   * Use the following credentials (based on your `.env` file):
+
+     * **Password:** *(from your `.env` file)*
+     * **Database:** `ict2216db` (or as defined in `.env`)
+     * **Host:** `db` (or as defined in `.env`)
+     * **User:** `root` (or as defined in `.env`)
+     * **Port:** `3308` (or as defined in `.env`)
+
+   > 📌 Make sure Docker is running before trying to connect to the database.
