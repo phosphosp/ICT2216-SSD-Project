@@ -1,9 +1,13 @@
+<?php
+require_once __DIR__ . '/../../models/Session.php';
+?>
+
 <nav>
     <ul>
         <li><a href="/index">Home</a></li>
         <li><a href="/products">Products</a></li>
 
-        <?php if ($loggedin): ?>
+        <?php if (Session::isLoggedIn()): ?>
             <li><a href="/cart">Cart</a></li>
             <li><a href="/userpage">Account</a></li>
         <?php else: ?>
