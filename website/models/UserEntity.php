@@ -1,5 +1,7 @@
 <?php
-require_once __DIR__ . '/DB.php';
+namespace Alimama\Models;
+
+use Alimama\Models\DB;
 
 class UserEntity {
     

@@ -1,6 +1,7 @@
 <?php
-require_once __DIR__ . '/../models/DB.php';
-require_once __DIR__ . '/../models/Session.php';
+use Alimama\Models\DB;
+use Alimama\Models\Session;
+
 Session::start(); # start session
 ?>
 <!DOCTYPE html>

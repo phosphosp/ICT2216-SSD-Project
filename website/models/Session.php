@@ -1,4 +1,6 @@
 <?php
+namespace Alimama\Models;
+
 class Session {
     public static function start() {
         if (session_status() === PHP_SESSION_NONE) {

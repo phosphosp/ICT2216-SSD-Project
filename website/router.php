@@ -1,7 +1,9 @@
 <?php
-require_once __DIR__ . '/models/DB.php';
-require_once __DIR__ . '/models/Session.php';
-require_once __DIR__ . '/controllers/AppRouter.php';
+require_once __DIR__ . '/vendor/autoload.php';
+
+use Alimama\Models\DB;
+use Alimama\Models\Session;
+use Alimama\Controllers\AppRouter;
 
 Session::start();
 

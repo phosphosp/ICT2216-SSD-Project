@@ -1,4 +1,6 @@
 <?php
+namespace Alimama\Controllers;
+
 class AppRouter {
     // routes the incoming HTTP request to appropriate handler
     // (i.e. visiting http://localhost:8080/products sets $request = '/products')

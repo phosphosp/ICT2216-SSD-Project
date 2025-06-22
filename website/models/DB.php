@@ -1,4 +1,6 @@
 <?php
+namespace Alimama\Models;
+
 class DB {
     private static $connection = null;
 

@@ -15,6 +15,7 @@ services:
     volumes:
       - ./website:/var/www/html # mount source code into PHP container
       - ./.env:/var/www/.env # mount project-level .env file securely (outside web root)
+    command: sh -c "composer install && php-fpm"
   
   db:
     image: mysql:8.0 # use official MySQL 8.0 image

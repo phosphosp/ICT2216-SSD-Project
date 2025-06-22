@@ -3,3 +3,7 @@ env/
 # dependency check generated data and reports
 odc-reports/
 odc-data/
+# ignore Composer packages
+website/vendor/
+# PHPUnit cache
+website/.phpunit.cache/

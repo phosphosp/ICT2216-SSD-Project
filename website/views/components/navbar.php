@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../../models/Session.php';
+use Alimama\Models\Session;
 ?>
 
 <nav>
