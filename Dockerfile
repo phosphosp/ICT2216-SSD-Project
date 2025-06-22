@@ -9,3 +9,7 @@ WORKDIR /var/www/html/
 
 # copies contents of local "website/" folder into the web root (/var/www/html/) inside container
 COPY website/ /var/www/html/
+
+# give PHP-FPM (www-data) write access only to upload folders
+RUN chown -R www-data:www-data /var/www/html/assets/profilepic \
+    /var/www/html/assets/productpic

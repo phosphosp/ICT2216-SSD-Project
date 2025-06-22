@@ -14,11 +14,11 @@ class AppRouter {
                 break;
 
             case '/login':
-                require __DIR__ . '/../views/forms/loginform.php';
+                require __DIR__ . '/../views/login.php';
                 break;
 
             case '/register':
-                require __DIR__ . '/../views/forms/registerform.php';
+                require __DIR__ . '/../views/register.php';
                 break;
 
             // if no case matches, respond with 404 HTTP code and message
