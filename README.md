@@ -72,3 +72,15 @@
      * **Port:** `3308` (or as defined in `.env`)
 
    > 📌 Make sure Docker is running before trying to connect to the database.
+
+8. **Run Automated Tests with Composer (Optional):**
+
+   * You can run PHPUnit tests using a Composer script inside the PHP container.
+
+   * Open a new terminal from the project root directory and run:
+
+      ```bash
+      docker compose exec php composer test
+      ```
+
+   > 📌 This runs the vendor/bin/phpunit command inside the PHP container. Make sure you have already run `docker-compose up --build` at least once before using this command.
