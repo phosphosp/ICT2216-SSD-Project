@@ -1,3 +1,22 @@
+# Alimama - README
+
+## Team Info
+**Team Name:** Ahsen  
+**Lab Group Number:** P1-31
+| Name | Student ID | GitHub |
+|---|---|---|
+| Jonathan Goh | 2301792 | [@]()|
+| Cornelius Fam Kai Rui | 2301868 | [@Cornelius](https://github.com/phosphosp)|
+| Tay Kai Xuan | 2301880 | [@]()|
+| Chia Wen Ming Micah | 2103312 | [@]()|
+| Lim Jun Wei Fabian | 2103295 | [@]()|
+| Ong Wei Qiang | 2103304 | [@]()|
+| Che Jing Peng Ivan | 2103291 | [@]()|
+| Joel Chan Wen Jun | 2301874 | [@]()|
+
+## Overview
+TBA
+
 ## Setup Instructions
 
 1. **Prerequisites:**
