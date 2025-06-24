@@ -16,11 +16,13 @@ class AppRouter {
                 break;
 
             case '/login':
-                require __DIR__ . '/../views/login.php';
+                require_once __DIR__ . '/UserController.php';
+                (new UserController())->loginUser();
                 break;
 
             case '/register':
-                require __DIR__ . '/../views/register.php';
+                require_once __DIR__ . '/UserController.php';
+                (new UserController())->registerUser();
                 break;
 
             case '/logout':
