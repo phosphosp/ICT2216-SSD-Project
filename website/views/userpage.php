@@ -20,7 +20,7 @@ use Alimama\Models\Session;
       <h5><a href="changepwform.php" style="color: rgb(1, 1, 1)">Change Password</a></h5>
       <h5><a href="paymentmethod.php" style="color: rgb(1, 1, 1)">Payment Methods</a></h5>
       <h5><a href="shippingaddress.php" style="color: rgb(1, 1, 1)">Shipping Addresses</a></h5>
-      <h5><a href="deleteaccform.php" style="color: rgb(1, 1, 1)">Delete Account</a></h5>
+      <h5><a href="#" data-bs-toggle="modal" data-bs-target="#deleteAccountModal" style="color: rgb(1, 1, 1)">Delete Account</a></h5>
     </div>
   </div>
 
@@ -59,6 +59,31 @@ use Alimama\Models\Session;
 
         <button type="submit" class="btn btn-primary">Update Profile</button>
       </form>
+
+        <!-- Delete Account Confirmation Modal -->
+        <div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-labelledby="deleteAccountModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <form method="post" action="/deleteuser" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteAccountModalLabel">Confirm Account Deletion</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Please enter your password to confirm account deletion:</p>
+                    <input type="hidden" name="user_id" value="<?= htmlspecialchars($user->getid()) ?>">
+                    <div class="mb-3">
+                    <label for="confirmPassword" class="form-label">Password</label>
+                    <input type="password" name="password" id="confirmPassword" class="form-control" required>
+                    </div>
+                    <p class="text-danger">This action cannot be undone.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Delete My Account</button>
+                </div>
+                </form>
+            </div>
+        </div>
     </div>
   </div>
 </div>

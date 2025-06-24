@@ -35,6 +35,11 @@ class AppRouter {
                 (new UserController())->updateUser();
                 break;
 
+            case '/deleteuser':
+                require_once __DIR__ . '/UserController.php';
+                (new UserController())->deleteUser();
+                break;
+
             case '/cart':
                 require __DIR__ . '/../views/cart.php';
                 break;

@@ -33,8 +33,6 @@ class UserController {
             require __DIR__ . '/../views/register.php';
             return;
         }
-
-        require __DIR__ . '/../views/register.php';
     }
 
     public function loginUser() {
@@ -67,8 +65,6 @@ class UserController {
             require __DIR__ . '/../views/login.php';
             return;
         }
-
-        require __DIR__ . '/../views/login.php';
     }
 
     public function logout() {
@@ -134,5 +130,59 @@ class UserController {
         $user = new UserEntity($result->fetch_assoc());
 
         require __DIR__ . '/../views/userpage.php';
+    }
+
+    public function deleteUser() {
+        Session::start();
+
+        // Only allow POST
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            echo "Method Not Allowed";
+            exit;
+        }
+        $user_id = (int)($_POST['user_id'] ?? 0);
+        $input_password = $_POST['password'] ?? '';
+
+        // Ensure user is logged in and matches session
+        if (!Session::get('user_id') || $user_id !== Session::get('user_id')) {
+            http_response_code(403);
+            echo "Unauthorized action.";
+            exit;
+        }
+
+        // Fetch hashed password from DB
+        $stmt = $this->conn->prepare("SELECT password FROM user_table WHERE user_id = ?");
+        $stmt->bind_param("i", $user_id);
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        if ($result->num_rows !== 1) {
+            http_response_code(404);
+            echo "User not found.";
+            exit;
+        }
+
+        $user = $result->fetch_assoc();
+        $hashed_password = $user['password'];
+
+        // Verify password
+        if (!password_verify($input_password, $hashed_password)) {
+            http_response_code(401);
+            echo "Invalid password.";
+            exit;
+        }
+
+        // Proceed with deletion
+        $delete_stmt = $this->conn->prepare("DELETE FROM user_table WHERE user_id = ?");
+        $delete_stmt->bind_param("i", $user_id);
+
+        if ($delete_stmt->execute()) {
+            Session::destroy();
+            header("Location: /login?deleted=1");
+            exit;
+        } else {
+            echo "Failed to delete account: " . $delete_stmt->error;
+        }
     }
 }

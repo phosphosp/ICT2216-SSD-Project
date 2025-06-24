@@ -41,5 +41,9 @@ class UserEntity {
     public function hasProfilePic(): bool {
         return !empty($this->profilePic);
     }
+
+    public function getid(): int {
+        return $this->id;
+    }
 }
 ?>
