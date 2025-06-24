@@ -38,10 +38,6 @@ class UserEntity {
         return $this->profilePic ?: 'https://www.w3schools.com/howto/img_avatar.png';
     }
 
-    public function hasProfilePic(): bool {
-        return !empty($this->profilePic);
-    }
-
     public function getid(): int {
         return $this->id;
     }

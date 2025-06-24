@@ -5,6 +5,7 @@ class AppRouter {
     // routes the incoming HTTP request to appropriate handler
     // (i.e. visiting http://localhost:8080/products sets $request = '/products')
     public function route($request) {
+        $method = $_SERVER['REQUEST_METHOD'];
         switch ($request) {
             case '/' :
             case '/index':
@@ -38,6 +39,17 @@ class AppRouter {
             case '/deleteuser':
                 require_once __DIR__ . '/UserController.php';
                 (new UserController())->deleteUser();
+                break;
+
+            case '/shipping':
+                require_once __DIR__ . '/ShippingController.php';
+                if ($method === 'POST') {
+                    (new ShippingController())->addShipping();
+                } else if ($method === 'PUT') {
+                    (new ShippingController())->updateShipping();
+                } else if ($method === 'DELETE') {
+                    (new ShippingController())->deleteShipping();
+                }
                 break;
 
             case '/cart':

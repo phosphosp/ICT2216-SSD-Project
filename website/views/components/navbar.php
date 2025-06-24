@@ -4,7 +4,7 @@ Session::start();
 ?>
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-    <a class="navbar-brand" href="/index">Alimama</a>
+    <a class="navbar-brand ms-3" href="/index">Alimama</a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
         aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
@@ -27,6 +27,8 @@ Session::start();
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
                         data-bs-toggle="dropdown" aria-expanded="false">
+                        <img src="https://www.w3schools.com/howto/img_avatar.png" alt="Avatar"
+                        class="rounded-circle mb-1 me-1" style="width: 24px; height: 24px; object-fit: cover;">
                         Account
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
@@ -34,7 +36,7 @@ Session::start();
                         <li><a class="dropdown-item" href="/logout">Logout</a></li>
                     </ul>
                 </li>
-                <li class="nav-item">
+                <li class="nav-item me-3">
                     <a class="nav-link" href="/cart">Cart</a>
                 </li>
             <?php else: ?>

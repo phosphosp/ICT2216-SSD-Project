@@ -2,6 +2,7 @@
 namespace Alimama\Controllers;
 use Alimama\Models\DB;
 use Alimama\Models\Session;
+use Alimama\Models\ShippingEntity;
 use Alimama\Models\UserEntity;
 
 class UserController {
@@ -122,12 +123,21 @@ class UserController {
             }
         }
 
-        // Fetch updated info
+        // Fetch user info
         $stmt = $this->conn->prepare("SELECT * FROM user_table WHERE user_id = ?");
         $stmt->bind_param("i", $user_id);
         $stmt->execute();
         $result = $stmt->get_result();
         $user = new UserEntity($result->fetch_assoc());
+        // Fetch shipping info for user
+        $stmt = $this->conn->prepare("SELECT * FROM shipping_address_table WHERE user_id = ?");
+        $stmt->bind_param("i", $user_id);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $shippingEntities = [];
+        while ($row = $result->fetch_assoc()) {
+            $shippingEntities[] = new ShippingEntity($row);
+        }
 
         require __DIR__ . '/../views/userpage.php';
     }

@@ -1,0 +1,111 @@
+<?php
+namespace Alimama\Controllers;
+use Alimama\Models\DB;
+use Alimama\Models\Session;
+use Alimama\Models\UserEntity;
+
+class ShippingController {
+    private $conn;
+
+    public function __construct() {
+        $conn = DB::getConnection();
+        $this->conn = $conn;
+    }
+
+    public function getShipping() {
+
+    }
+
+    public function addShipping() {
+        Session::start();
+        $user_id = Session::get('user_id');
+
+        $data = json_decode(file_get_contents("php://input"), true);
+        if (!$user_id || !$data) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Missing user or invalid data']);
+            return;
+        }
+
+        $address_name = $data['address_name'] ?? '';
+        $address = $data['address'] ?? '';
+        $unit_number = $data['unit_number'] ?? '';
+        $postal_code = $data['postal_code'] ?? '';
+
+        $stmt = $this->conn->prepare("
+            INSERT INTO shipping_address_table (user_id, address_name, address, unit_number, postal_code)
+            VALUES (?, ?, ?, ?, ?)
+        ");
+        $stmt->bind_param("issss", $user_id, $address_name, $address, $unit_number, $postal_code);
+
+        if ($stmt->execute()) {
+            http_response_code(201);
+            echo json_encode(['success' => true]);
+        } else {
+            http_response_code(500);
+            echo json_encode(['error' => 'Failed to add address']);
+        }
+    }
+
+    public function updateShipping() {
+        Session::start();
+        $user_id = Session::get('user_id');
+
+        $data = json_decode(file_get_contents("php://input"), true);
+        $address_id = $data['address_id'] ?? null;
+
+        if (!$user_id || !$address_id) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Missing user or address ID']);
+            return;
+        }
+
+        $address_name = $data['address_name'] ?? '';
+        $address = $data['address'] ?? '';
+        $unit_number = $data['unit_number'] ?? '';
+        $postal_code = $data['postal_code'] ?? '';
+
+        $stmt = $this->conn->prepare("
+            UPDATE shipping_address_table
+            SET address_name = ?, address = ?, unit_number = ?, postal_code = ?
+            WHERE address_id = ? AND user_id = ?
+        ");
+        $stmt->bind_param("ssssii", $address_name, $address, $unit_number, $postal_code, $address_id, $user_id);
+
+        if ($stmt->execute()) {
+            http_response_code(200);
+            echo json_encode(['success' => true]);
+        } else {
+            http_response_code(500);
+            echo json_encode(['error' => 'Failed to update address']);
+        }
+    }
+
+    public function deleteShipping() {
+        Session::start();
+        $user_id = Session::get('user_id');
+
+        $data = json_decode(file_get_contents("php://input"), true);
+        $address_id = $data['address_id'] ?? null;
+
+        if (!$user_id || !$address_id) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Missing user or address ID']);
+            return;
+        }
+
+        $stmt = $this->conn->prepare("
+            DELETE FROM shipping_address_table
+            WHERE address_id = ? AND user_id = ?
+        ");
+        $stmt->bind_param("ii", $address_id, $user_id);
+
+        if ($stmt->execute()) {
+            http_response_code(200);
+            echo json_encode(['success' => true]);
+        } else {
+            http_response_code(500);
+            echo json_encode(['error' => 'Failed to delete address']);
+        }
+    }
+}
