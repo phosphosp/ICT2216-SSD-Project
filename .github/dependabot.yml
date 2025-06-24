@@ -3,4 +3,9 @@ updates:
   - package-ecosystem: "composer"
     directory: "/website" 
     schedule:
-      interval: "weekly"
+      interval: "daily"
+
+  - package-ecosystem: "npm"
+    directory: "/website"
+    schedule:
+      interval: "daily"

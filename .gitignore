@@ -7,3 +7,5 @@ odc-data/
 website/vendor/
 # PHPUnit cache
 website/.phpunit.cache/
+# ignore Node dependencies
+node_modules/
