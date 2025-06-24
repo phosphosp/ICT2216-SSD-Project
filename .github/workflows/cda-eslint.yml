@@ -12,26 +12,29 @@ jobs:
       - name: Cache Node.js modules
         uses: actions/cache@v4
         with:
-          path: node_modules
-          key: ${{ runner.os }}-node-modules-${{ hashFiles('**/package-lock.json') }}
+          path: website/node_modules
+          key: ${{ runner.os }}-node-modules-${{ hashFiles('website/package-lock.json') }}
           restore-keys: ${{ runner.os }}-node-modules
 
       - name: Install Node.js dependencies
         run: npm install
+        working-directory: website
 
       - name: Create reports directory
-        run: mkdir -p reports
+        run: mkdir -p website/reports
 
       - name: Install ESLint SARIF Formatter
         run: npm install @microsoft/eslint-formatter-sarif --save-dev
+        working-directory: website
 
       - name: Run ESLint with SARIF output
         run: npx eslint . --format @microsoft/eslint-formatter-sarif --output-file reports/eslint-results.sarif || true
+        working-directory: website
 
       - name: Debug ESLint Output
-        run: cat reports/eslint-results.sarif || echo "No SARIF report generated"
+        run: cat website/reports/eslint-results.sarif || echo "No SARIF report generated"
 
       - name: Upload SARIF report
         uses: github/codeql-action/upload-sarif@v3
         with:
-          sarif_file: reports/eslint-results.sarif
+          sarif_file: website/reports/eslint-results.sarif
