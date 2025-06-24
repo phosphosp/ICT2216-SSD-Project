@@ -18,7 +18,9 @@ jobs:
           coverage: none
 
       - name: Install Composer dependencies
+        working-directory: website
         run: composer install
 
       - name: Run Psalm
+        working-directory: website
         run: vendor/bin/psalm --output-format=github
