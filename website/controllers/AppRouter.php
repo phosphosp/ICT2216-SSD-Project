@@ -12,10 +12,6 @@ class AppRouter {
                 require __DIR__ . '/../views/index.php';
                 break;
 
-            case '/products':
-                require __DIR__ . '/../views/products.php';
-                break;
-
             case '/login':
                 require_once __DIR__ . '/UserController.php';
                 (new UserController())->loginUser();
@@ -52,6 +48,14 @@ class AppRouter {
                 }
                 break;
 
+            case '/products':
+                require __DIR__ . '/../views/products.php';
+                break;
+
+            case '/product-details':
+                require __DIR__ . '/../views/productdetails.php';
+                break;
+
             case '/cart':
                 require __DIR__ . '/../views/cart.php';
                 break;
@@ -60,16 +64,8 @@ class AppRouter {
                 require __DIR__ . '/../views/checkout.php';
                 break;
 
-            case '/shipping':
-                require __DIR__ . '/../views/shippingaddress.php';
-                break;
-
             case '/payment':
                 require __DIR__ . '/../views/paymentmethod.php';
-                break;
-
-            case '/product-details':
-                require __DIR__ . '/../views/productdetails.php';
                 break;
 
             case '/order-details':

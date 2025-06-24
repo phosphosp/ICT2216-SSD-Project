@@ -41,7 +41,7 @@ class UserController {
             $username = trim($_POST['user_name']);
             $password = $_POST['password'];
 
-            $stmt = $this->conn->prepare("SELECT user_id, user_name, password FROM user_table WHERE user_name = ?");
+            $stmt = $this->conn->prepare("SELECT user_id, user_name, password, profile_pic FROM user_table WHERE user_name = ?");
             $stmt->bind_param("s", $username);
             $stmt->execute();
             $result = $stmt->get_result();
@@ -53,6 +53,7 @@ class UserController {
                     Session::set('logged_in', true);
                     Session::set('user_id', $user['user_id']);
                     Session::set('user_name', $user['user_name']);
+                    Session::set('profile_pic', $user['profile_pic']);
                     header("Location: /");
                     exit;
                 } else {

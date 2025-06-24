@@ -27,7 +27,7 @@ Session::start();
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
                         data-bs-toggle="dropdown" aria-expanded="false">
-                        <img src="https://www.w3schools.com/howto/img_avatar.png" alt="Avatar"
+                        <img src="<?= Session::get('profile_pic') ?>" alt="Avatar"
                         class="rounded-circle mb-1 me-1" style="width: 24px; height: 24px; object-fit: cover;">
                         Account
                     </a>
