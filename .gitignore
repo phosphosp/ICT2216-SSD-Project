@@ -9,3 +9,5 @@ website/vendor/
 website/.phpunit.cache/
 # ignore Node dependencies
 node_modules/
+# ignore ESLint reports
+reports/
