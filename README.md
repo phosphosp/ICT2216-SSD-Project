@@ -7,7 +7,7 @@
 |---|---|---|
 | Jonathan Goh | 2301792 | [@]()|
 | Cornelius Fam Kai Rui | 2301868 | [@Cornelius](https://github.com/phosphosp)|
-| Tay Kai Xuan | 2301880 | [@]()|
+| Tay Kai Xuan | 2301880 | [@KaiXuan](https://github.com/k-x-18)|
 | Chia Wen Ming Micah | 2103312 | [@]()|
 | Lim Jun Wei Fabian | 2103295 | [@]()|
 | Ong Wei Qiang | 2103304 | [@]()|
