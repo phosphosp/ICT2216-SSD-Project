@@ -5,14 +5,14 @@
 **Lab Group Number:** P1-31
 | Name | Student ID | GitHub |
 |---|---|---|
-| Jonathan Goh | 2301792 | [@]()|
-| Cornelius Fam Kai Rui | 2301868 | [@Cornelius](https://github.com/phosphosp)|
-| Tay Kai Xuan | 2301880 | [@KaiXuan](https://github.com/k-x-18)|
-| Chia Wen Ming Micah | 2103312 | [@]()|
-| Lim Jun Wei Fabian | 2103295 | [@]()|
-| Ong Wei Qiang | 2103304 | [@]()|
-| Che Jing Peng Ivan | 2103291 | [@]()|
-| Joel Chan Wen Jun | 2301874 | [@]()|
+| Jonathan Goh | 2301792 | [@]() |
+| Cornelius Fam Kai Rui | 2301868 | [@Cornelius](https://github.com/phosphosp) |
+| Tay Kai Xuan | 2301880 | [@KaiXuan](https://github.com/k-x-18) |
+| Chia Wen Ming Micah | 2103312 | [@]() |
+| Lim Jun Wei Fabian | 2103295 | [@]() |
+| Ong Wei Qiang | 2103304 | [@]() |
+| Che Jing Peng Ivan | 2103291 | [@]() |
+| Joel Chan Wen Jun | 2301874 | [@]() |
 
 ## Overview
 TBA
@@ -92,7 +92,7 @@ TBA
 
    > 📌 Make sure Docker is running before trying to connect to the database.
 
-8. **Run Automated Tests with Composer (Optional):**
+8. **Run Automated Tests with Composer:**
 
    * You can run PHPUnit tests using a Composer script inside the PHP container.
 
@@ -103,3 +103,28 @@ TBA
       ```
 
    > 📌 This runs the vendor/bin/phpunit command inside the PHP container. Make sure you have already run `docker-compose up --build` at least once before using this command.
+
+9. **PHP Static Analysis with Psalm:**
+
+   * Psalm is used to identify potential type and logic errors in PHP code.
+
+   * You can run Psalm using a Composer script inside the PHP container.
+
+   * Open a new terminal from the project root directory and run:
+
+      ```bash
+      docker compose exec php composer psalm
+      ```
+
+   > 📌 This runs the vendor/bin/psalm command inside the PHP container. Make sure you have already run `docker-compose up --build` at least once before using this command.
+
+10. **JavaScript Linting with ESLint:**
+
+      * Open a new terminal from the project root directory and run:
+
+         ```bash
+         cd website
+         npx eslint . --format @microsoft/eslint-formatter-sarif --output-file reports/eslint-results.sarif
+         ```
+
+      > 📌 This saves results in reports/eslint-results.sarif. ESLint configuration is defined in eslint.config.mjs. Vendor files and Bootstrap are excluded.
