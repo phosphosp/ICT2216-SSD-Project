@@ -2,6 +2,7 @@
 namespace Alimama\Controllers;
 use Alimama\Models\DB;
 use Alimama\Models\Session;
+use Alimama\Models\UserEntity;
 
 class UserController {
     private $conn;
@@ -53,7 +54,7 @@ class UserController {
                     Session::set('logged_in', true);
                     Session::set('user_id', $user['user_id']);
                     Session::set('user_name', $user['user_name']);
-                    header("Location: /index");
+                    header("Location: /");
                     exit;
                 } else {
                     $error = "Invalid credentials.";
@@ -70,37 +71,68 @@ class UserController {
         require __DIR__ . '/../views/login.php';
     }
 
-    // public function updateUser() {
-    //     session_start();
-    //     if (!isset($_SESSION['user_id'])) {
-    //         header("Location: /login");
-    //         exit;
-    //     }
+    public function logout() {
+        Session::destroy();
+        header("Location: /login");
+        exit;
+    }
 
-    //     $user_id = $_SESSION['user_id'];
+    public function updateUser() {
+        if (!Session::isLoggedIn()) {
+            header("Location: /login");
+            exit;
+        }
+        $user_id = Session::get('user_id');
 
-    //     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    //         $new_username = trim($_POST['username']);
-    //         $new_email = trim($_POST['email']);
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $new_username = trim($_POST['username']);
+            $new_email = trim($_POST['email']);
+            $new_contact = trim($_POST['contactnumber']);
+            $profile_pic_path = null;
 
-    //         $stmt = $this->conn->prepare("UPDATE users SET username = ?, email = ? WHERE id = ?");
-    //         $stmt->bind_param("ssi", $new_username, $new_email, $user_id);
+            // Handle profile picture upload
+            if (isset($_FILES['pic']) && $_FILES['pic']['error'] === UPLOAD_ERR_OK) {
+                $upload_dir = __DIR__ . '/../assets/profilepic/';
+                $original_name = $_FILES['pic']['name'];
+                $ext = pathinfo($original_name, PATHINFO_EXTENSION);
 
-    //         if ($stmt->execute()) {
-    //             $_SESSION['username'] = $new_username;
-    //             $success = "Profile updated.";
-    //         } else {
-    //             $error = "Update failed: " . $stmt->error;
-    //         }
-    //     }
+                // Generate UUID (safe version using uniqid and bin2hex)
+                $uuid = bin2hex(random_bytes(16));
+                $filename = $uuid . '.' . $ext;
+                $target_path = $upload_dir . $filename;
+                $web_path = '/assets/profilepic/' . $filename;
 
-    //     // Fetch updated info
-    //     $stmt = $this->conn->prepare("SELECT username, email FROM users WHERE id = ?");
-    //     $stmt->bind_param("i", $user_id);
-    //     $stmt->execute();
-    //     $result = $stmt->get_result();
-    //     $user = $result->fetch_assoc();
+                if (move_uploaded_file($_FILES['pic']['tmp_name'], $target_path)) {
+                    $profile_pic_path = $web_path;
+                } else {
+                    $error = "Failed to upload profile picture.";
+                }
+            }
 
-    //     require __DIR__ . '/../views/userpage.php';
-    // }
+            // Prepare query based on whether profile picture was uploaded
+            if ($profile_pic_path) {
+                $stmt = $this->conn->prepare("UPDATE user_table SET user_name = ?, email = ?, contact_number = ?, profile_pic = ? WHERE user_id = ?");
+                $stmt->bind_param("ssssi", $new_username, $new_email, $new_contact, $profile_pic_path, $user_id);
+            } else {
+                $stmt = $this->conn->prepare("UPDATE user_table SET user_name = ?, email = ?, contact_number = ? WHERE user_id = ?");
+                $stmt->bind_param("sssi", $new_username, $new_email, $new_contact, $user_id);
+            }
+
+            if ($stmt->execute()) {
+                Session::set('user_name', $new_username);
+                $success = "Profile updated.";
+            } else {
+                $error = "Update failed: " . $stmt->error;
+            }
+        }
+
+        // Fetch updated info
+        $stmt = $this->conn->prepare("SELECT * FROM user_table WHERE user_id = ?");
+        $stmt->bind_param("i", $user_id);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $user = new UserEntity($result->fetch_assoc());
+
+        require __DIR__ . '/../views/userpage.php';
+    }
 }

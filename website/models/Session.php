@@ -9,7 +9,7 @@ class Session {
     }
 
     public static function isLoggedIn() {
-        return $_SESSION['loggedin'] ?? false;
+        return $_SESSION['logged_in'] ?? false;
     }
 
     public static function set(string $key, $value): void {
