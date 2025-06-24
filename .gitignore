@@ -11,3 +11,6 @@ website/.phpunit.cache/
 node_modules/
 # ignore ESLint reports
 reports/
+# ignore profilepic and productpic
+website/assets/profilepic
+website/assets/productpic
