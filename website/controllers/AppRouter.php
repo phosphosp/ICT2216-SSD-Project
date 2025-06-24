@@ -23,6 +23,38 @@ class AppRouter {
                 require __DIR__ . '/../views/register.php';
                 break;
 
+            case '/logout':
+                require __DIR__ . '/../views/logout.php';
+                break;
+
+            case '/cart':
+                require __DIR__ . '/../views/cart.php';
+                break;
+
+            case '/checkout':
+                require __DIR__ . '/../views/checkout.php';
+                break;
+
+            case '/shipping':
+                require __DIR__ . '/../views/shippingaddress.php';
+                break;
+
+            case '/payment':
+                require __DIR__ . '/../views/paymentmethod.php';
+                break;
+
+            case '/userpage':
+                require __DIR__ . '/../views/userpage.php';
+                break;
+
+            case '/product-details':
+                require __DIR__ . '/../views/productdetails.php';
+                break;
+
+            case '/order-details':
+                require __DIR__ . '/../views/orderdetails.php';
+                break;
+            
             // if no case matches, respond with 404 HTTP code and message
             default:
                 http_response_code(404);

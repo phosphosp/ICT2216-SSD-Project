@@ -9,6 +9,7 @@ Session::start(); # start session
 <head>
     <meta charset="UTF-8">
     <title>Alimama</title>
+    <link rel="stylesheet" href="/assets/css/bootstrap.min.css">
 </head>
 <body>
 
