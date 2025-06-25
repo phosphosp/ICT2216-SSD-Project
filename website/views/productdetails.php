@@ -1,3 +1,208 @@
-<?php include __DIR__ . '/components/navbar.php'; ?>
-<h1>Product Details</h1>
-<?php include __DIR__ . '/components/footer.php'; ?>
+<?php
+use Alimama\Models\DB;
+use Alimama\Models\Session;
+Session::start();
+?>
+<html>
+<head>
+    <link rel="stylesheet" type="text/css" href="assets/css/bootstrap.css">
+    <link rel="stylesheet" type="text/css" href="assets/css/alimama.css">
+    <script src="assets/js/bootstrap.bundle.min.js"></script>
+    <title>Alimama</title>
+    <script>
+        function submitEditProduct(event) {
+            event.preventDefault();
+            const formData = new FormData();
+            
+            // Append fields
+            formData.append('product_id', document.getElementById('edit_product_id').value);
+            formData.append('product_name', document.getElementById('edit_product_name').value);
+            formData.append('product_price', document.getElementById('edit_product_price').value);
+            formData.append('product_description', document.getElementById('edit_product_description').value);
+            formData.append('product_inventory', document.getElementById('edit_product_inventory').value);
+            
+            // Append file (only if selected)
+            const fileInput = document.getElementById('edit_product_pic');
+            if (fileInput.files.length > 0) {
+                formData.append('product_pic', fileInput.files[0]);
+            }
+
+            fetch('/product-details', {
+                method: 'POST',
+                body: formData
+            }).then(res => {
+                if (res.ok) {
+                    location.reload();
+                } else {
+                    res.text().then(text => alert('Failed: ' + text));
+                }
+            }).catch(err => {
+                alert('Upload failed: ' + err.message);
+            });
+        }
+
+        function submitDeleteProduct(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('delete_product_id').value;
+
+            fetch('/product-details', {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ product_id: id })
+            }).then(res => {
+                if (res.ok) {
+                    window.location.href = '/products';
+                } else {
+                    res.text().then(text => alert('Failed to delete product: ' + text));
+                }
+            }).catch(err => {
+                alert('Delete failed: ' + err.message);
+            });
+        }
+    </script>
+</head>
+
+<body>
+    <?php include __DIR__ . '/components/navbar.php'; ?>
+    <div class="container mt-4">
+        <div class="row">
+            <!-- Product Image -->
+            <div class="col-md-5 text-center mb-3">
+                <img src="<?= htmlspecialchars($product->getProductPic()) ?>" class="img-fluid rounded" alt="Product Image" style="max-height: 300px;">
+            </div>
+
+            <!-- Product Info -->
+            <div class="col-md-7">
+                <h1 class="mb-2"><?= htmlspecialchars($product->getProductName()) ?></h1>
+                <h3 class="text-success mb-3">SGD$<?= number_format($product->getProductPrice(), 2) ?></h3>
+                <p class="text-muted">Uploaded by <strong><?= htmlspecialchars($product->getUsername()) ?></strong></p>
+                <p class="text-muted">Only <strong><?= htmlspecialchars($product->getProductInventory()) ?></strong> left!</p>
+                <p><?= nl2br(htmlspecialchars($product->getProductDescription())) ?></p>
+
+                <!-- Buttons -->
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <?php if (Session::get('user_name') === $product->getUsername()): ?>
+                        <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteProductModal">Delete Item</button>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#editProductModal">Edit Item</button>
+                    <?php endif; ?>
+
+                    <?php if (Session::isLoggedIn()): ?>
+                        <form action="action.php" method="post">
+                            <input type="hidden" name="pid" value="<?= $product->getProductId() ?>">
+                            <input type="hidden" name="pname" value="<?= htmlspecialchars($product->getProductName()) ?>">
+                            <input type="hidden" name="pprice" value="<?= $product->getProductPrice() ?>">
+                            <button class="btn btn-info"><i class="fas fa-cart-plus"></i> Add to cart</button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mt-5" style="padding-bottom: 100px;">
+        <h2 class="mb-4 text-center">User Reviews</h2>
+
+        <!-- Review Form -->
+        <?php if (Session::isLoggedIn()): ?>
+        <form method="POST" action="add_review.php" class="mb-4">
+            <input type="hidden" name="productid" value="[Product ID]">
+            <div class="mb-3">
+            <input type="text" name="review_name" class="form-control" placeholder="Enter Review Title" required>
+            </div>
+            <div class="mb-3">
+            <textarea name="review_content" class="form-control" placeholder="Enter Review" rows="4" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-info">Submit Review</button>
+        </form>
+        <?php endif; ?>
+
+        <!-- Example Review Card -->
+        <div class="card mb-3">
+            <div class="card-body">
+            <h5 class="card-title">[Review Title]</h5>
+            <p class="card-text">[Review Content]</p>
+            <p class="card-text text-muted">By <strong>[Reviewer]</strong> on [Date]</p>
+
+            <!-- Optional Review Controls -->
+            <div class="d-flex gap-2">
+                <form action="deletereview.php" method="post">
+                <input type="hidden" name="reviewid" value="[Review ID]">
+                <button class="btn btn-sm btn-danger">Delete</button>
+                </form>
+                <form action="editreview.php" method="post">
+                <input type="hidden" name="reviewid" value="[Review ID]">
+                <button class="btn btn-sm btn-primary">Edit</button>
+                </form>
+            </div>
+            </div>
+        </div>
+    </div>
+    <!-- Edit Product Modal -->
+    <div class="modal fade" id="editProductModal" tabindex="-1" aria-labelledby="editProductModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <form onsubmit="submitEditProduct(event)">
+            <input type="hidden" id="edit_product_id" value="<?= $product->getProductId() ?>">
+
+            <div class="modal-content">
+                <div class="modal-header">
+                <h5 class="modal-title" id="editProductModalLabel">Edit Product</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body row g-3">
+                <div class="col-md-12">
+                    <label class="form-label">Product Name</label>
+                    <input type="text" id="edit_product_name" class="form-control" value="<?= htmlspecialchars($product->getProductName()) ?>" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Price (SGD)</label>
+                    <input type="number" id="edit_product_price" class="form-control" step="0.01" value="<?= $product->getProductPrice() ?>" required>
+                </div>
+                <div class="col-md-12">
+                    <label class="form-label">Description</label>
+                    <textarea id="edit_product_description" class="form-control" rows="3" required><?= htmlspecialchars($product->getProductDescription()) ?></textarea>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Inventory</label>
+                    <input type="number" id="edit_product_inventory" class="form-control" value="<?= $product->getProductInventory() ?>" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Replace Product Image</label>
+                    <input type="file" id="edit_product_pic" accept="image/*" class="form-control">
+                </div>
+                </div>
+
+                <div class="modal-footer">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </div>
+            </form>
+        </div>
+    </div>
+    <!-- Delete Product Modal -->
+    <div class="modal fade" id="deleteProductModal" tabindex="-1" aria-labelledby="deleteProductModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <form onsubmit="submitDeleteProduct(event)">
+            <input type="hidden" id="delete_product_id" value="<?= $product->getProductId() ?>">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="deleteProductModalLabel">Confirm Deletion</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                Are you sure you want to delete <strong><?= htmlspecialchars($product->getProductName()) ?></strong>?
+                </div>
+                <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-danger">Yes, Delete</button>
+                </div>
+            </div>
+            </form>
+        </div>
+    </div>
+
+  <?php include __DIR__ . '/components/footer.php'; ?>
+</body>
