@@ -90,10 +90,8 @@ Session::start();
                     <?php endif; ?>
 
                     <?php if (Session::isLoggedIn()): ?>
-                        <form action="action.php" method="post">
-                            <input type="hidden" name="pid" value="<?= $product->getProductId() ?>">
-                            <input type="hidden" name="pname" value="<?= htmlspecialchars($product->getProductName()) ?>">
-                            <input type="hidden" name="pprice" value="<?= $product->getProductPrice() ?>">
+                        <form action="/cart" method="post">
+                            <input type="hidden" name="product_id" value="<?= $product->getProductId() ?>">
                             <button class="btn btn-info"><i class="fas fa-cart-plus"></i> Add to cart</button>
                         </form>
                     <?php endif; ?>

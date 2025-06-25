@@ -80,8 +80,27 @@ class AppRouter {
                 break;
 
             case '/cart':
-                require __DIR__ . '/../views/cart.php';
+                require __DIR__ . '/CartController.php';
+                if ($method === 'GET'){
+                    (new CartController())->getCart();
+                } else if ($method === 'POST'){
+                    (new CartController())->addProductToCart();
+                }
                 break;
+
+            case '/cart/increment':
+                require __DIR__ . '/CartController.php';
+                (new CartController())->incrementProductQuantity();
+                break;
+
+            case '/cart/decrement':
+                require __DIR__ . '/CartController.php';
+                (new CartController())->decrementProductQuantity();
+                break;
+                
+            case '/cart/delete':
+                require __DIR__ . '/CartController.php';
+                (new CartController())->deleteProductFromCart();
 
             case '/checkout':
                 require __DIR__ . '/../views/checkout.php';

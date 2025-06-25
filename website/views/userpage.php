@@ -519,7 +519,7 @@ use Alimama\Models\Session;
                     </div>
                     <div class="modal-body">
                     <!-- Card Name -->
-                    <input class="form-control mb-2" id="card_name" placeholder="Payment method name" required>
+                    <input class="form-control mb-2" id="card_name" placeholder="Cardholder name" required>
                     <!-- Card Number + Logo -->
                     <div class="input-group mb-2">
                         <input class="form-control" id="card_number" placeholder="Card Number" required oninput="detectCardType(this.value, 'card_type', 'card_logo_img')">

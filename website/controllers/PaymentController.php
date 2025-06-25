@@ -45,6 +45,13 @@ class PaymentController {
             return;
         }
 
+        // Validate card name
+        if (!preg_match('/^[a-zA-Z\s]+$/', $card_name)) {
+            http_response_code(400);
+            echo "Invalid card name. Only letters and spaces are allowed.";
+            return;
+        }
+
         // Validate card number against card type
         if (
             ($card_type === 'Visa' && !preg_match('/^4[0-9]{12}(?:[0-9]{3})?$/', $card_number)) ||
@@ -108,7 +115,7 @@ class PaymentController {
         }
 
         $card_id = (int) ($data['card_id'] ?? 0);
-        $card_name = trim($data['card_name'] ?? '');
+        $card_name = $data['card_name'] ?? '';
         $card_number = preg_replace('/\D/', '', $data['card_number'] ?? '');
         $card_expiry = trim($data['card_expiry'] ?? '');
         $card_type = trim($data['card_type'] ?? '');
@@ -120,8 +127,20 @@ class PaymentController {
             return;
         }
 
-        // Validate expiry format MM/YY
-        if (!preg_match('/^(0[1-9]|1[0-2])\/\d{2}$/', $card_expiry)) {
+        // Validate card name
+        if (!preg_match('/^[a-zA-Z\s]+$/', $card_name)) {
+            http_response_code(400);
+            echo "Invalid card name. Only letters and spaces are allowed.";
+            return;
+        }
+
+        // Validate card number and card expiry format
+        if (!preg_match('/^\d{15,16}$/', $card_number)) {
+            http_response_code(400);
+            echo "Invalid card number format.";
+            return;
+        }
+        if (!preg_match('/^\d{2}\/\d{2}$/', $card_expiry)) {
             http_response_code(400);
             echo "Invalid expiry format. Use MM/YY.";
             return;

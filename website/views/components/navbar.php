@@ -23,6 +23,25 @@ Session::start();
             <?php endif; ?>
         </ul>
 
+        <?php if (isset($_SESSION['flash_success'])): ?>
+            <script>
+                setTimeout(() => {
+                    const alert = document.querySelector('.alert');
+                    if (alert) {
+                        alert.classList.remove('show');
+                        alert.classList.add('fade');
+                    }
+                }, 3000);
+            </script>
+            <div class="ms-3 d-flex align-items-center">
+                <div class="alert alert-success alert-dismissible py-1 px-3 mb-0 small d-flex align-items-center" 
+                    role="alert" style="height: 100%;">
+                    <?= htmlspecialchars($_SESSION['flash_success']) ?>
+                </div>
+            </div>
+        <?php unset($_SESSION['flash_success']); endif; ?>
+
+
         <!-- Right-aligned menu -->
         <ul class="navbar-nav ms-auto">
             <?php if (Session::isLoggedIn()): ?>

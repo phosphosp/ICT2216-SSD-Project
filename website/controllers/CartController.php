@@ -1,4 +1,276 @@
 <?php
 namespace Alimama\Controllers;
+use Alimama\Models\DB;
+use Alimama\Models\Session;
+use Alimama\Models\CartEntity;
+use Alimama\Models\ShippingEntity;
+use Alimama\Models\PaymentEntity;
+class CartController {
+    public function getCart(): void {
+        Session::start();
 
+        if (!Session::isLoggedIn()) {
+            header("Location: /login");
+            exit;
+        }
+
+        $user_id = Session::get('user_id');
+        $conn = DB::getConnection();
+
+        // Fetch cart for user
+        $stmt = $conn->prepare("
+            SELECT 
+                c.cart_id,
+                c.user_id,
+                c.product_id,
+                c.product_quantity,
+                p.product_name,
+                p.product_price
+            FROM cart_table c
+            JOIN product_table p ON c.product_id = p.product_id
+            WHERE c.user_id = ?
+        ");
+        $stmt->bind_param("i", $user_id);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $cartItems = [];
+        $totalPrice = 0.0;
+        while ($row = $result->fetch_assoc()) {
+            $entity = new CartEntity($row);
+            $cartItems[] = $entity;
+            $totalPrice += $entity->getProductPrice() * $entity->getProductQuantity();
+        }
+        $stmt->close();
+
+        // Fetch shipping addresses
+        $stmt = $conn->prepare("
+            SELECT * FROM shipping_address_table WHERE user_id = ?
+        ");
+        $stmt->bind_param("i", $user_id);
+        $stmt->execute();
+        $shippingResult = $stmt->get_result();
+        $shippingEntities = [];
+        while ($row = $shippingResult->fetch_assoc()) {
+            $shippingEntities[] = new ShippingEntity($row);
+        }
+        $stmt->close();
+
+        // Fetch payment methods
+        $stmt = $conn->prepare("SELECT * FROM credit_card_table WHERE user_id = ?");
+        $stmt->bind_param("i", $user_id);
+        $stmt->execute();
+        $paymentResult = $stmt->get_result();
+        $paymentEntities = [];
+        while ($row = $paymentResult->fetch_assoc()) {
+            $paymentEntities[] = new PaymentEntity($row);
+        }
+        $stmt->close();
+
+        // Pass to view
+        require __DIR__ . '/../views/cart.php';
+    }
+
+    public function addProductToCart(): void {
+        Session::start();
+
+        if (!Session::isLoggedIn()) {
+            http_response_code(401);
+            echo "Unauthorized";
+            exit;
+        }
+
+        // Validate POST input
+        if (!isset($_POST['product_id']) || !is_numeric($_POST['product_id'])) {
+            http_response_code(400);
+            echo "Invalid product ID.";
+            return;
+        }
+
+        $product_id = (int) $_POST['product_id'];
+        $user_id = Session::get('user_id');
+        $conn = DB::getConnection();
+
+        // Check if product already exists in cart
+        $check = $conn->prepare("SELECT product_quantity FROM cart_table WHERE user_id = ? AND product_id = ?");
+        $check->bind_param("ii", $user_id, $product_id);
+        $check->execute();
+        $check->store_result();
+
+        if ($check->num_rows > 0) {
+            // Already in cart — increment quantity
+            $check->bind_result($currentQty);
+            $check->fetch();
+            $newQty = $currentQty + 1;
+
+            $update = $conn->prepare("UPDATE cart_table SET product_quantity = ? WHERE user_id = ? AND product_id = ?");
+            $update->bind_param("iii", $newQty, $user_id, $product_id);
+            $update->execute();
+            $update->close();
+        } else {
+            // Not in cart — insert new
+            $insert = $conn->prepare("INSERT INTO cart_table (user_id, product_id, product_quantity) VALUES (?, ?, 1)");
+            $insert->bind_param("ii", $user_id, $product_id);
+            $insert->execute();
+            $insert->close();
+        }
+
+        $check->close();
+
+        // Redirect
+        Session::set('flash_success', "Product added to cart successfully.");
+        $redirectUrl = $_SERVER['HTTP_REFERER'] ?? '/cart';
+        header("Location: $redirectUrl");
+        exit;
+    }
+
+    public function decrementProductQuantity(): void {
+        Session::start();
+
+        if (!Session::isLoggedIn()) {
+            http_response_code(401);
+            echo "Unauthorized";
+            exit;
+        }
+
+        if (!isset($_POST['product_id']) || !is_numeric($_POST['product_id'])) {
+            http_response_code(400);
+            echo "Invalid product ID.";
+            return;
+        }
+
+        $product_id = (int) $_POST['product_id'];
+        $user_id = Session::get('user_id');
+        $conn = DB::getConnection();
+
+        // Check current quantity
+        $stmt = $conn->prepare("SELECT product_quantity FROM cart_table WHERE user_id = ? AND product_id = ?");
+        $stmt->bind_param("ii", $user_id, $product_id);
+        $stmt->execute();
+        $stmt->store_result();
+
+        if ($stmt->num_rows === 0) {
+            $stmt->close();
+            http_response_code(404);
+            echo "Item not found in cart.";
+            return;
+        }
+
+        $stmt->bind_result($currentQty);
+        $stmt->fetch();
+        $stmt->close();
+
+        if ($currentQty > 1) {
+            // Decrease quantity
+            $update = $conn->prepare("UPDATE cart_table SET product_quantity = product_quantity - 1 WHERE user_id = ? AND product_id = ?");
+            $update->bind_param("ii", $user_id, $product_id);
+            $update->execute();
+            $update->close();
+        } else {
+            // Remove item
+            $delete = $conn->prepare("DELETE FROM cart_table WHERE user_id = ? AND product_id = ?");
+            $delete->bind_param("ii", $user_id, $product_id);
+            $delete->execute();
+            $delete->close();
+        }
+
+        $_SESSION['flash_success'] = "Cart updated.";
+
+        $redirect = $_SERVER['HTTP_REFERER'] ?? '/cart';
+        header("Location: $redirect");
+        exit;
+    }
+
+    public function incrementProductQuantity(): void {
+        Session::start();
+
+        if (!Session::isLoggedIn()) {
+            http_response_code(401);
+            echo "Unauthorized";
+            exit;
+        }
+
+        if (!isset($_POST['product_id']) || !is_numeric($_POST['product_id'])) {
+            http_response_code(400);
+            echo "Invalid product ID.";
+            return;
+        }
+
+        $product_id = (int) $_POST['product_id'];
+        $user_id = Session::get('user_id');
+        $conn = DB::getConnection();
+
+        // Get current quantity in cart and max stock
+        $stmt = $conn->prepare("
+            SELECT c.product_quantity, p.product_inventory
+            FROM cart_table c
+            JOIN product_table p ON c.product_id = p.product_id
+            WHERE c.user_id = ? AND c.product_id = ?
+        ");
+        $stmt->bind_param("ii", $user_id, $product_id);
+        $stmt->execute();
+        $stmt->store_result();
+
+        // Validate if item is available
+        if ($stmt->num_rows === 0) {
+            $stmt->close();
+            http_response_code(404);
+            echo "Item not found in cart.";
+            return;
+        }
+        $stmt->bind_result($currentQty, $maxStock);
+        $stmt->fetch();
+        $stmt->close();
+
+        // Validate if quantity > max stock
+        if ($currentQty >= $maxStock) {
+            $_SESSION['flash_success'] = "You have reached the maximum stock for this item.";
+            $update = $conn->prepare("UPDATE cart_table SET product_quantity = ? WHERE user_id = ? AND product_id = ?");
+            $update->bind_param("iii", $maxStock,$user_id, $product_id);
+            $update->execute();
+            $update->close();
+        } else {
+            $update = $conn->prepare("UPDATE cart_table SET product_quantity = product_quantity + 1 WHERE user_id = ? AND product_id = ?");
+            $update->bind_param("ii", $user_id, $product_id);
+            $update->execute();
+            $update->close();
+
+            $_SESSION['flash_success'] = "Cart updated.";
+        }
+
+        $redirect = $_SERVER['HTTP_REFERER'] ?? '/cart';
+        header("Location: $redirect");
+        exit;
+    }
+
+    public function deleteProductFromCart(): void {
+        Session::start();
+
+        if (!Session::isLoggedIn()) {
+            http_response_code(401);
+            echo "Unauthorized";
+            exit;
+        }
+
+        if (!isset($_POST['product_id']) || !is_numeric($_POST['product_id'])) {
+            http_response_code(400);
+            echo "Invalid product ID.";
+            return;
+        }
+
+        $product_id = (int) $_POST['product_id'];
+        $user_id = Session::get('user_id');
+        $conn = DB::getConnection();
+
+        $stmt = $conn->prepare("DELETE FROM cart_table WHERE user_id = ? AND product_id = ?");
+        $stmt->bind_param("ii", $user_id, $product_id);
+        $stmt->execute();
+        $stmt->close();
+
+        $_SESSION['flash_success'] = "Item removed from cart.";
+
+        $redirect = $_SERVER['HTTP_REFERER'] ?? '/cart';
+        header("Location: $redirect");
+        exit;
+    }
+}
 ?>

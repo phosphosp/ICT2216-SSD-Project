@@ -28,8 +28,6 @@ CREATE TABLE `cart_table` (
   `cart_id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
   `product_id` int NOT NULL,
-  `product_name` varchar(255) DEFAULT NULL,
-  `product_price` decimal(10,2) NOT NULL DEFAULT 0.00,
   `product_quantity` int NOT NULL DEFAULT 1,
   PRIMARY KEY (`cart_id`),
   KEY `cart_table_ibfk_1_idx` (`user_id`),
