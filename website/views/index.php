@@ -82,7 +82,7 @@ Session::start();
 </div>
 
 <!-- Popular Products -->
-<div class="container mt-5 mb-5">
+<div class="container mt-5 mb-5" style="padding-bottom: 100px;">
   <h2>⭐ Popular Products</h2>
   <div class="row g-4 mt-2">
     <?php for ($i = 1; $i <= 6; $i++): ?>

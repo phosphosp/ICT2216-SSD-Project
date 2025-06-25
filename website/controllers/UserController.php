@@ -118,6 +118,9 @@ class UserController {
 
             if ($stmt->execute()) {
                 Session::set('user_name', $new_username);
+                if ($profile_pic_path){
+                    Session::set('profile_pic', $profile_pic_path);
+                }
                 $success = "Profile updated.";
             } else {
                 $error = "Update failed: " . $stmt->error;

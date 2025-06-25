@@ -49,11 +49,23 @@ class AppRouter {
                 break;
 
             case '/products':
-                require __DIR__ . '/../views/products.php';
+                require __DIR__ . '/ProductController.php';
+                if ($method === 'GET'){
+                    (new ProductController())->getMyProducts();
+                } else if ($method === 'POST'){
+                    (new ProductController())->addProduct();
+                }
                 break;
 
             case '/product-details':
-                require __DIR__ . '/../views/productdetails.php';
+                require __DIR__ . '/ProductController.php';
+                if ($method === 'GET'){
+                    (new ProductController())->getProductDetails();
+                } else if ($method === 'POST'){
+                    (new ProductController())->updateProduct();
+                } else if ($method === 'DELETE'){
+                    (new ProductController())->deleteProduct();
+                }
                 break;
 
             case '/cart':

@@ -16,9 +16,11 @@ Session::start();
             <li class="nav-item">
                 <a class="nav-link" href="/index">Home</a>
             </li>
+            <?php if (Session::isLoggedIn()): ?>
             <li class="nav-item">
-                <a class="nav-link" href="/products">Products</a>
+                <a class="nav-link" href="/products">My Products</a>
             </li>
+            <?php endif; ?>
         </ul>
 
         <!-- Right-aligned menu -->
@@ -27,7 +29,7 @@ Session::start();
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
                         data-bs-toggle="dropdown" aria-expanded="false">
-                        <img src="<?= Session::get('profile_pic') ?>" alt="Avatar"
+                        <img src="<?= Session::get('profile_pic') ? : "https://www.w3schools.com/howto/img_avatar.png" ?>" alt="Avatar"
                         class="rounded-circle mb-1 me-1" style="width: 24px; height: 24px; object-fit: cover;">
                         Account
                     </a>
