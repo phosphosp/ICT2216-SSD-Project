@@ -1,6 +1,7 @@
 <?php
 namespace Alimama\Controllers;
 
+use Alimama\Boundary\ProductUI;
 use Alimama\Models\DB;
 use Alimama\Models\Session;
 use Alimama\Models\ProductEntity;
@@ -10,8 +11,7 @@ class ProductController {
         Session::start();
 
         if (!Session::isLoggedIn()) {
-            header('Location: /login');
-            exit;
+            BaseUI::redirectTo('/login');
         }
 
         $user_id = $_SESSION['user_id'];
@@ -30,15 +30,14 @@ class ProductController {
         $stmt->close();
 
         // Pass the products to the view
-        require __DIR__ . '/../views/products.php';
+        ProductUI::viewAllProducts($products);
     }
 
     public function addProduct() {
         Session::start();
 
         if (!Session::isLoggedIn()) {
-            header('Location: /login');
-            exit;
+            BaseUI::redirectTo('/login');
         }
 
         $user_id = $_SESSION['user_id'];
@@ -47,15 +46,11 @@ class ProductController {
         $requiredFields = ['product_name', 'product_description', 'product_price', 'product_inventory'];
         foreach ($requiredFields as $field) {
             if (empty($_POST[$field])) {
-                http_response_code(400);
-                echo "Error: Missing required field: $field";
-                exit;
+                BaseUI::showBadRequest("Missing required field: $field");
             }
         }
         if (!isset($_FILES['product_pic']) || $_FILES['product_pic']['error'] !== UPLOAD_ERR_OK) {
-            http_response_code(400);
-            echo "Error: Product image is required.";
-            exit;
+            BaseUI::showBadRequest("Product image is required.");
         }
         $user_id = $_SESSION['user_id'];
         $name = trim($_POST['product_name']);
@@ -78,17 +73,14 @@ class ProductController {
         $stmt->execute();
         $stmt->close();
 
-        header('Location: /products');
-        exit;
+        BaseUI::redirectTo('/products');
     }
 
     public function getProductDetails() {
         Session::start();
 
         if (!isset($_GET['product_id']) || !is_numeric($_GET['product_id'])) {
-            http_response_code(400);
-            echo "Invalid product ID.";
-            exit;
+            BaseUI::showBadRequest("Invalid product ID.");
         }
 
         $product_id = intval($_GET['product_id']);
@@ -103,9 +95,7 @@ class ProductController {
         $result = $stmt->get_result();
 
         if ($result->num_rows === 0) {
-            http_response_code(404);
-            echo "Product not found.";
-            exit;
+            BaseUI::showNotFound("Product not found.");
         }
         $product = new ProductEntity($result->fetch_assoc());
 
@@ -116,18 +106,14 @@ class ProductController {
         Session::start();
 
         if (!Session::isLoggedIn()) {
-            http_response_code(401);
-            echo "Unauthorized";
-            return;
+            BaseUI::showUnauthorized();
         }
 
         // Ensure required fields are set
         $required = ['product_id', 'product_name', 'product_price', 'product_description', 'product_inventory'];
         foreach ($required as $field) {
             if (empty($_POST[$field])) {
-                http_response_code(400);
-                echo "Missing required field: $field";
-                return;
+                BaseUI::showBadRequest("Missing required field: $field");
             }
         }
 
@@ -146,16 +132,12 @@ class ProductController {
         $checkResult = $checkStmt->get_result();
 
         if ($checkResult->num_rows === 0) {
-            http_response_code(404);
-            echo "Product not found.";
-            return;
+            BaseUI::showNotFound("Product not found.");
         }
 
         $product = $checkResult->fetch_assoc();
         if ((int) $product['user_id'] !== (int) Session::get('user_id')) {
-            http_response_code(403);
-            echo "You do not have permission to edit this product.";
-            return;
+            BaseUI::showError("You do not have permission to edit this product.", 403);
         }
 
         // Handle image upload (if product_pic is present)
@@ -167,9 +149,7 @@ class ProductController {
             $destination = __DIR__ . '/../' . $pic_path;
 
             if (!move_uploaded_file($_FILES['product_pic']['tmp_name'], $destination)) {
-                http_response_code(500);
-                echo "Failed to upload image.";
-                return;
+                BaseUI::showError("Failed to upload image.");
             }
         }
 
@@ -183,31 +163,24 @@ class ProductController {
         }
 
         if (!$stmt->execute()) {
-            http_response_code(500);
-            echo "Failed to update product.";
-            return;
+            BaseUI::showError("Failed to update product.");
         }
 
-        http_response_code(200);
-        echo "Product updated successfully.";
+        BaseUI::showSuccess("Product updated successfully.");
     }
 
     public function deleteProduct() {
         Session::start();
 
         if (!Session::isLoggedIn()) {
-            http_response_code(401);
-            echo "Unauthorized";
-            return;
+           BaseUI::showUnauthorized();
         }
 
         $input = json_decode(file_get_contents('php://input'), true);
         $product_id = $input['product_id'] ?? null;
 
         if (!$product_id || !is_numeric($product_id)) {
-            http_response_code(400);
-            echo "Invalid product ID.";
-            return;
+            BaseUI::showBadRequest("Invalid product ID.");
         }
 
         $conn = DB::getConnection();
@@ -220,16 +193,12 @@ class ProductController {
         $checkResult = $checkStmt->get_result();
 
         if ($checkResult->num_rows === 0) {
-            http_response_code(404);
-            echo "Product not found.";
-            return;
+            BaseUI::showBadRequest("Invalid product ID.");
         }
 
         $product = $checkResult->fetch_assoc();
         if ((int)$product['user_id'] !== (int)$user_id) {
-            http_response_code(403);
-            echo "You do not have permission to delete this product.";
-            return;
+            BaseUI::showError("You do not have permission to delete this product.", 403);
         }
 
         // Proceed with deletion
@@ -238,11 +207,9 @@ class ProductController {
         $deleteStmt->execute();
 
         if ($deleteStmt->affected_rows > 0) {
-            http_response_code(200);
-            echo "Product deleted.";
+            BaseUI::showSuccess("Product deleted successfully.");
         } else {
-            http_response_code(500);
-            echo "Failed to delete product.";
+            BaseUI::showError("Failed to delete product.");
         }
     }
 
