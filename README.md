@@ -11,7 +11,7 @@
 | Chia Wen Ming Micah | 2103312 | [@]() |
 | Lim Jun Wei Fabian | 2103295 | [@]() |
 | Ong Wei Qiang | 2103304 | [@]() |
-| Che Jing Peng Ivan | 2103291 | [@]() |
+| Che Jing Peng Ivan | 2103291 | [@Ivan](https://github.com/slymice) |
 | Joel Chan Wen Jun | 2301874 | [@]() |
 
 ## Overview
