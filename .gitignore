@@ -14,3 +14,5 @@ reports/
 # ignore profilepic and productpic
 website/assets/profilepic
 website/assets/productpic
+# ignore sonarqube reports
+.scannerwork/

@@ -78,7 +78,9 @@ TBA
       http://localhost:8080
       ```
 
-7. **Access the Database (Optional):**
+## Development & Quality Tools
+
+1. **Access the Database:**
 
    * You can use **MySQL Workbench** to inspect the database.
 
@@ -92,7 +94,7 @@ TBA
 
    > 📌 Make sure Docker is running before trying to connect to the database.
 
-8. **Run Automated Tests with Composer:**
+2. **Run Automated Tests with Composer:**
 
    * You can run PHPUnit tests using a Composer script inside the PHP container.
 
@@ -104,7 +106,7 @@ TBA
 
    > 📌 This runs the vendor/bin/phpunit command inside the PHP container. Make sure you have already run `docker-compose up --build` at least once before using this command.
 
-9. **PHP Static Analysis with Psalm:**
+3. **PHP Static Analysis with Psalm:**
 
    * Psalm is used to identify potential type and logic errors in PHP code.
 
@@ -118,7 +120,7 @@ TBA
 
    > 📌 This runs the vendor/bin/psalm command inside the PHP container. Make sure you have already run `docker-compose up --build` at least once before using this command.
 
-10. **JavaScript Linting with ESLint:**
+4. **JavaScript Linting with ESLint:**
 
       * Open a new terminal from the project root directory and run:
 
@@ -128,3 +130,36 @@ TBA
          ```
 
       > 📌 This saves results in reports/eslint-results.sarif. ESLint configuration is defined in eslint.config.mjs. Vendor files and Bootstrap are excluded.
+
+5. **Static Analysis using SonarQube:**
+      #### Start SonarQube Server:
+      * Open a new terminal from the project root directory and run:
+
+         ```bash
+         docker-compose -f sonarqube-compose.yml up
+         ```
+      
+      * SonarQube UI will be available at http://localhost:9000
+
+      * Default login: admin / admin (You will be prompted to change the password)
+
+      #### SonarQube Setup:
+      1. Click the “Create a local project” link, located at the bottom left of the page.
+      2. Input the project key and project name (Can be anything, i.e. SSD-Alimama).
+      3. Press “Use global settings”.
+      4. Press “Locally”.
+      5. Generate a token for your local use.
+
+      #### Run SonarQube Scanner locally:
+      * Start the SonarQube docker container, open a new terminal from the project root directory and run:
+
+         ```bash
+         cd website
+         docker run --rm -v "${PWD}:/usr/src" sonarsource/sonar-scanner-cli "-Dsonar.projectKey=<your-project-key>" "-Dsonar.sources=/usr/src" "-Dsonar.host.url=http://host.docker.internal:9000/" "-Dsonar.login=<your-sonarqube-token>" "-Dsonar.exclusions=**/vendor/**,**/node_modules/**,**/assets/js/bootstrap*.js,**/assets/css/bootstrap*.css"
+         ```
+
+      *  Replace `<your-project-key>` with your actual SonarQube project key (i.e. SSD-Alimama).
+
+      * Replace `<your-sonarqube-token>` with the token you generated from your SonarQube account.
+
+      > 📌 This setup excludes third-party files: vendor/, node_modules/, and Bootstrap JS/CSS assets. The scan results will be available in your local SonarQube dashboard.
