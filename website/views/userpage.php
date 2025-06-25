@@ -11,41 +11,7 @@ use Alimama\Models\Session;
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <title>Alimama</title>
     <script>
-
-    function decodeHtml(html) {
-        const txt = document.createElement('textarea');
-        txt.innerHTML = html;
-        return txt.value;
-    }
-
-    function deleteAddress(addressId) {
-        if (!confirm("Delete this address?")) return;
-
-        fetch('/shipping', {
-            method: 'DELETE',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ address_id: addressId })
-        })
-        .then(response => {
-            if (response.ok) {
-                location.reload();
-            } else {
-                alert("Failed to delete address.");
-            }
-        });
-    }
-
-    function openEditShippingModal(id, name, address, unit, postal) {
-        document.getElementById('edit_address_id').value = decodeHtml(id);
-        document.getElementById('edit_address_name').value = decodeHtml(name);
-        document.getElementById('edit_address').value = decodeHtml(address);
-        document.getElementById('edit_unit_number').value = decodeHtml(unit);
-        document.getElementById('edit_postal_code').value = decodeHtml(postal);
-        new bootstrap.Modal(document.getElementById('editAddressModal')).show();
-    }
-
+    // Fetch functions
     function submitEditAddress(event) {
         event.preventDefault();
 
@@ -72,7 +38,6 @@ use Alimama\Models\Session;
             }
         });
     }
-
     function submitAddAddress(event) {
         event.preventDefault();
 
@@ -97,7 +62,24 @@ use Alimama\Models\Session;
             }
         });
     }
+    function deleteAddress(addressId) {
+        if (!confirm("Delete this address?")) return;
 
+        fetch('/shipping', {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ address_id: addressId })
+        })
+        .then(response => {
+            if (response.ok) {
+                location.reload();
+            } else {
+                alert("Failed to delete address.");
+            }
+        });
+    }
     function submitAddPayment(event) {
         event.preventDefault();
         const data = {
@@ -116,46 +98,6 @@ use Alimama\Models\Session;
             else alert('Failed to add payment method.');
         });
     }
-
-    document.addEventListener('DOMContentLoaded', function () {
-        const editModal = document.getElementById('editPaymentModal');
-        const deleteModal = document.getElementById('deletePaymentModal');
-
-        if (editModal) {
-            editModal.addEventListener('show.bs.modal', function (event) {
-            const button = event.relatedTarget;
-
-            // Get data-* values from the button that triggered the modal
-            const id = button.getAttribute('data-id');
-            const name = button.getAttribute('data-name');
-            const number = button.getAttribute('data-number');
-            const expiry = button.getAttribute('data-expiry');
-            const type = button.getAttribute('data-type');
-
-            // Populate modal inputs
-            document.getElementById('edit_card_id').value = id;
-            document.getElementById('edit_card_name').value = name;
-            document.getElementById('edit_card_number').value = number;
-            document.getElementById('edit_card_expiry').value = expiry;
-            document.getElementById('edit_card_type').value = type;
-            });
-        }
-
-        if (deleteModal) {
-            deleteModal.addEventListener('show.bs.modal', function (event) {
-            const button = event.relatedTarget;
-            const id = button.getAttribute('data-id');
-
-            document.getElementById('delete_card_id').value = id;
-            });
-        }
-
-        document.getElementById('editAddressModal').addEventListener('hide.bs.modal', () => {
-            const focused = document.querySelector('#editAddressModal :focus');
-            if (focused) focused.blur();
-        });
-    });
-
     function submitEditPayment(event) {
         event.preventDefault();
 
@@ -176,7 +118,6 @@ use Alimama\Models\Session;
             else res.text().then(text => alert('Failed: ' + text));
         });
     }
-
     function submitDeletePayment(event) {
         event.preventDefault();
         const cardId = document.getElementById('delete_card_id').value;
@@ -194,6 +135,12 @@ use Alimama\Models\Session;
         });
     }
 
+    // Helpers
+    function decodeHtml(html) {
+        const txt = document.createElement('textarea');
+        txt.innerHTML = html;
+        return txt.value;
+    }
     function detectCardType(number, type_id, img_id) {
         const cleaned = number.replace(/\D/g, '');
         const typeField = document.getElementById(type_id);
@@ -229,6 +176,59 @@ use Alimama\Models\Session;
             logoImg.style.display = 'none';
         }
     }
+
+    // Event listener for populating modal inputs
+    document.addEventListener('DOMContentLoaded', function () {
+        const editModal = document.getElementById('editPaymentModal');
+        const deleteModal = document.getElementById('deletePaymentModal');
+        const editAddressModal = document.getElementById('editAddressModal');
+
+        if (editModal) {
+            editModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+
+            // Get data-* values
+            const id = button.getAttribute('data-id');
+            const name = button.getAttribute('data-name');
+            const number = button.getAttribute('data-number');
+            const expiry = button.getAttribute('data-expiry');
+            const type = button.getAttribute('data-type');
+
+            // Populate modal inputs
+            document.getElementById('edit_card_id').value = id;
+            document.getElementById('edit_card_name').value = name;
+            document.getElementById('edit_card_number').value = number;
+            document.getElementById('edit_card_expiry').value = expiry;
+            document.getElementById('edit_card_type').value = type;
+            });
+        }
+
+        if (deleteModal) {
+            deleteModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const id = button.getAttribute('data-id');
+
+            document.getElementById('delete_card_id').value = id;
+            });
+        }
+
+        if (editAddressModal) {
+            editAddressModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+
+            document.getElementById('edit_address_id').value = button.getAttribute('data-id');
+            document.getElementById('edit_address_name').value = button.getAttribute('data-name');
+            document.getElementById('edit_address').value = button.getAttribute('data-address');
+            document.getElementById('edit_unit_number').value = button.getAttribute('data-unit');
+            document.getElementById('edit_postal_code').value = button.getAttribute('data-postal');
+            });
+        }
+
+        document.getElementById('editAddressModal').addEventListener('hide.bs.modal', () => {
+            const focused = document.querySelector('#editAddressModal :focus');
+            if (focused) focused.blur();
+        });
+    });
     </script>
 </head>
 
@@ -326,16 +326,17 @@ use Alimama\Models\Session;
                             <div class="card-body py-2 d-flex justify-content-between align-items-center">
                                 <span><?= htmlspecialchars($shipping->getAddressName()) ?></span>
                                 <div>
-                                <a href="#" class="btn btn-sm btn-outline-primary"
-                                    onclick="openEditShippingModal(
-                                        <?= $shipping->getAddressId() ?>,
-                                        '<?= htmlspecialchars($shipping->getAddressName(), ENT_QUOTES) ?>',
-                                        '<?= htmlspecialchars($shipping->getAddress(), ENT_QUOTES) ?>',
-                                        '<?= htmlspecialchars($shipping->getUnitNumber(), ENT_QUOTES) ?>',
-                                        '<?= htmlspecialchars($shipping->getPostalCode(), ENT_QUOTES) ?>'
-                                    )">
+                                <button class="btn btn-sm btn-outline-primary"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#editAddressModal"
+                                    data-id="<?= $shipping->getAddressId() ?>"
+                                    data-name="<?= htmlspecialchars($shipping->getAddressName(), ENT_QUOTES) ?>"
+                                    data-address="<?= htmlspecialchars($shipping->getAddress(), ENT_QUOTES) ?>"
+                                    data-unit="<?= htmlspecialchars($shipping->getUnitNumber(), ENT_QUOTES) ?>"
+                                    data-postal="<?= htmlspecialchars($shipping->getPostalCode(), ENT_QUOTES) ?>"
+                                    >
                                     Edit
-                                </a>
+                                </button>
                                 <button type="button"
                                         class="btn btn-sm btn-outline-danger"
                                         onclick="deleteAddress(<?= $shipping->getAddressId() ?>)">
@@ -359,7 +360,7 @@ use Alimama\Models\Session;
         </div>
 
 
-        <!-- Add Address Modal -->
+        <!-- Add Shipping Modal -->
         <div class="modal fade" id="addAddressModal" tabindex="-1" aria-labelledby="addAddressModalLabel" aria-hidden="true">
             <div class="modal-dialog">
                 <form onsubmit="submitAddAddress(event)">
@@ -397,7 +398,7 @@ use Alimama\Models\Session;
             </div>
         </div>
 
-        <!-- Edit Address Modal -->
+        <!-- Edit Shipping Modal -->
         <div class="modal fade" id="editAddressModal" tabindex="-1" aria-labelledby="editAddressModalLabel" aria-hidden="true">
             <div class="modal-dialog">
                 <form onsubmit="submitEditAddress(event)">
