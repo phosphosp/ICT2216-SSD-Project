@@ -24,7 +24,7 @@
 	</form>
 
 	<div class="container" style="background-color:#f1f1f1">
-    <span class="psw">Already a user?<a href="/login.php"> Login here</a></span>
+    <span class="psw">Already a user?<a href="/login"> Login here</a></span>
   </div>
  
 

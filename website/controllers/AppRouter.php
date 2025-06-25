@@ -68,16 +68,23 @@ class AppRouter {
                 }
                 break;
 
+            case '/payment':
+                require __DIR__ . '/PaymentController.php';
+                if ($method === 'POST'){
+                    (new PaymentController())->addPayment();
+                } else if ($method === 'PUT'){
+                    (new PaymentController())->updatePayment();
+                } else if ($method === 'DELETE'){
+                    (new PaymentController())->deletePayment();
+                }
+                break;
+
             case '/cart':
                 require __DIR__ . '/../views/cart.php';
                 break;
 
             case '/checkout':
                 require __DIR__ . '/../views/checkout.php';
-                break;
-
-            case '/payment':
-                require __DIR__ . '/../views/paymentmethod.php';
                 break;
 
             case '/order-details':

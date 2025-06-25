@@ -8,6 +8,7 @@ use Alimama\Models\Session;
     <link rel="stylesheet" type="text/css" href="assets/css/bootstrap.css">
     <link rel="stylesheet" type="text/css" href="assets/css/alimama.css">
     <script src="assets/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <title>Alimama</title>
     <script>
 
@@ -36,7 +37,7 @@ use Alimama\Models\Session;
         });
     }
 
-    function openEditModal(id, name, address, unit, postal) {
+    function openEditShippingModal(id, name, address, unit, postal) {
         document.getElementById('edit_address_id').value = decodeHtml(id);
         document.getElementById('edit_address_name').value = decodeHtml(name);
         document.getElementById('edit_address').value = decodeHtml(address);
@@ -97,10 +98,137 @@ use Alimama\Models\Session;
         });
     }
 
-    document.getElementById('editAddressModal').addEventListener('hide.bs.modal', () => {
-        const focused = document.querySelector('#editAddressModal :focus');
-        if (focused) focused.blur();
+    function submitAddPayment(event) {
+        event.preventDefault();
+        const data = {
+            card_number: document.getElementById('card_number').value,
+            card_expiry: document.getElementById('expiry').value,
+            card_type: document.getElementById('card_type').value,
+            card_name: document.getElementById('card_name').value
+        };
+
+        fetch('/payment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        }).then(res => {
+            if (res.ok) location.reload();
+            else alert('Failed to add payment method.');
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const editModal = document.getElementById('editPaymentModal');
+        const deleteModal = document.getElementById('deletePaymentModal');
+
+        if (editModal) {
+            editModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+
+            // Get data-* values from the button that triggered the modal
+            const id = button.getAttribute('data-id');
+            const name = button.getAttribute('data-name');
+            const number = button.getAttribute('data-number');
+            const expiry = button.getAttribute('data-expiry');
+            const type = button.getAttribute('data-type');
+
+            // Populate modal inputs
+            document.getElementById('edit_card_id').value = id;
+            document.getElementById('edit_card_name').value = name;
+            document.getElementById('edit_card_number').value = number;
+            document.getElementById('edit_card_expiry').value = expiry;
+            document.getElementById('edit_card_type').value = type;
+            });
+        }
+
+        if (deleteModal) {
+            deleteModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const id = button.getAttribute('data-id');
+
+            document.getElementById('delete_card_id').value = id;
+            });
+        }
+
+        document.getElementById('editAddressModal').addEventListener('hide.bs.modal', () => {
+            const focused = document.querySelector('#editAddressModal :focus');
+            if (focused) focused.blur();
+        });
     });
+
+    function submitEditPayment(event) {
+        event.preventDefault();
+
+        const payload = {
+            card_id: document.getElementById('edit_card_id').value,
+            card_name: document.getElementById('edit_card_name').value,
+            card_number: document.getElementById('edit_card_number').value,
+            card_expiry: document.getElementById('edit_card_expiry').value,
+            card_type: document.getElementById('edit_card_type').value
+        };
+
+        fetch('/payment', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        }).then(res => {
+            if (res.ok) {location.reload()}
+            else res.text().then(text => alert('Failed: ' + text));
+        });
+    }
+
+    function submitDeletePayment(event) {
+        event.preventDefault();
+        const cardId = document.getElementById('delete_card_id').value;
+
+        fetch('/payment', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ card_id: cardId })
+        }).then(res => {
+            if (res.ok) {
+            location.reload();
+            } else {
+            res.text().then(msg => alert('Failed to delete card: ' + msg));
+            }
+        });
+    }
+
+    function detectCardType(number, type_id, img_id) {
+        const cleaned = number.replace(/\D/g, '');
+        const typeField = document.getElementById(type_id);
+        const logoImg = document.getElementById(img_id);
+
+        let type = '';
+        let logo = '';
+
+        if (/^4\d{0,15}/.test(cleaned)) {
+            type = 'Visa';
+            logo = 'assets/card-logos/visa.png';
+        } else if (/^5[1-5]\d{0,14}/.test(cleaned)) {
+            type = 'MasterCard';
+            logo = 'assets/card-logos/mastercard.png';
+        } else if (/^3[47]\d{0,13}/.test(cleaned)) {
+            type = 'American Express';
+            logo = 'assets/card-logos/amex.png';
+        } else if (/^6(?:011|5\d{2})\d{0,12}/.test(cleaned)) {
+            type = 'Discover';
+            logo = 'assets/card-logos/discover.png';
+        } else {
+            type = '';
+            logo = '';
+        }
+
+        typeField.value = type;
+
+        if (logo) {
+            logoImg.src = logo;
+            logoImg.style.display = 'inline';
+        } else {
+            logoImg.src = '';
+            logoImg.style.display = 'none';
+        }
+    }
     </script>
 </head>
 
@@ -111,7 +239,7 @@ use Alimama\Models\Session;
   <div class="leftcolumn">
     <div class="card">
       <h5><a href="changepwform.php" style="color: rgb(1, 1, 1)">Change Password</a></h5>
-      <h5><a href="paymentmethod.php" style="color: rgb(1, 1, 1)">Payment Methods</a></h5>
+      <h5><a href="#" data-bs-toggle="modal" data-bs-target="#paymentMethodModal" style="color: rgb(1, 1, 1)">Payment Methods</a></h5>
       <h5><a href="#" data-bs-toggle="modal" data-bs-target="#shippingAddressModal" style="color: rgb(1, 1, 1)">Shipping Addresses</a></h5>
       <h5><a href="#" data-bs-toggle="modal" data-bs-target="#deleteAccountModal" style="color: rgb(1, 1, 1)">Delete Account</a></h5>
     </div>
@@ -188,41 +316,48 @@ use Alimama\Models\Session;
                     </div>
 
                     <div class="modal-body">
+                        <?php if (empty($shippingEntities)): ?>
+                        <div class="alert alert-warning text-center">
+                            📦 No shipping address added yet — add one now!
+                        </div>
+                        <?php else: ?>
                         <?php foreach ($shippingEntities as $shipping): ?>
                             <div class="card mb-3">
-                                <div class="card-body py-2 d-flex justify-content-between align-items-center">
-                                    <span><?= htmlspecialchars($shipping->getAddressName()) ?></span>
-                                    <div>
-                                        <a href="#" class="btn btn-sm btn-outline-primary"
-                                            onclick="openEditModal(
-                                                <?= $shipping->getAddressId() ?>,
-                                                '<?= htmlspecialchars($shipping->getAddressName(), ENT_QUOTES) ?>',
-                                                '<?= htmlspecialchars($shipping->getAddress(), ENT_QUOTES) ?>',
-                                                '<?= htmlspecialchars($shipping->getUnitNumber(), ENT_QUOTES) ?>',
-                                                '<?= htmlspecialchars($shipping->getPostalCode(), ENT_QUOTES) ?>'
-                                            )">
-                                            Edit
-                                        </a>
-                                        <button type="button"
-                                                class="btn btn-sm btn-outline-danger"
-                                                onclick="deleteAddress(<?= $shipping->getAddressId() ?>)">
-                                            Delete
-                                        </button>
-                                    </div>
+                            <div class="card-body py-2 d-flex justify-content-between align-items-center">
+                                <span><?= htmlspecialchars($shipping->getAddressName()) ?></span>
+                                <div>
+                                <a href="#" class="btn btn-sm btn-outline-primary"
+                                    onclick="openEditShippingModal(
+                                        <?= $shipping->getAddressId() ?>,
+                                        '<?= htmlspecialchars($shipping->getAddressName(), ENT_QUOTES) ?>',
+                                        '<?= htmlspecialchars($shipping->getAddress(), ENT_QUOTES) ?>',
+                                        '<?= htmlspecialchars($shipping->getUnitNumber(), ENT_QUOTES) ?>',
+                                        '<?= htmlspecialchars($shipping->getPostalCode(), ENT_QUOTES) ?>'
+                                    )">
+                                    Edit
+                                </a>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger"
+                                        onclick="deleteAddress(<?= $shipping->getAddressId() ?>)">
+                                    Delete
+                                </button>
                                 </div>
                             </div>
+                            </div>
                         <?php endforeach; ?>
+                        <?php endif; ?>
                     </div>
 
                     <div class="modal-footer">
                         <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addAddressModal">
-                            Add New Address
+                        Add New Address
                         </button>
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                     </div>
                 </div>
             </div>
         </div>
+
 
         <!-- Add Address Modal -->
         <div class="modal fade" id="addAddressModal" tabindex="-1" aria-labelledby="addAddressModalLabel" aria-hidden="true">
@@ -301,6 +436,184 @@ use Alimama\Models\Session;
             </div>
         </div>
 
+        <!-- Payment Method Modal -->
+        <div class="modal fade" id="paymentMethodModal" tabindex="-1" aria-labelledby="paymentMethodModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="paymentMethodModalLabel">Your Payment Methods</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+
+                    <div class="modal-body">
+                        <?php if (empty($paymentEntities)): ?>
+                        <div class="alert alert-warning text-center">
+                            💳 No card added yet — add one now!
+                        </div>
+                        <?php else: ?>
+                        <?php foreach ($paymentEntities as $payment): ?>
+                            <?php
+                            $cardType = $payment->getCardType();
+                            $logoMap = [
+                                'Visa' => 'assets/card-logos/visa.png',
+                                'MasterCard' => 'assets/card-logos/mastercard.png',
+                                'American Express' => 'assets/card-logos/amex.png',
+                                'Discover' => 'assets/card-logos/discover.png'
+                            ];
+                            $logo = $logoMap[$cardType] ?? 'assets/card-logos/generic.png';
+                            $last4 = substr($payment->getCardNumber(), -4);
+                            ?>
+                            <div class="card mb-3">
+                            <div class="card-body d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center">
+                                <img src="<?= $logo ?>" alt="<?= $cardType ?>" style="height: 30px; margin-right: 15px;">
+                                <div>
+                                    <strong><?= htmlspecialchars($payment->getCardName()) ?></strong><br>
+                                    **** **** **** <?= htmlspecialchars($last4) ?><br>
+                                    Exp: <?= htmlspecialchars($payment->getCardExpiry()) ?>
+                                </div>
+                                </div>
+                                <div>
+                                <button
+                                    class="btn btn-sm btn-outline-primary me-2"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#editPaymentModal"
+                                    data-id="<?= $payment->getCardId() ?>"
+                                    data-name="<?= htmlspecialchars($payment->getCardName(), ENT_QUOTES) ?>"
+                                    data-number="<?= htmlspecialchars($payment->getCardNumber(), ENT_QUOTES) ?>"
+                                    data-expiry="<?= htmlspecialchars($payment->getCardExpiry(), ENT_QUOTES) ?>"
+                                    data-type="<?= htmlspecialchars($payment->getCardType(), ENT_QUOTES) ?>"
+                                    >
+                                    Edit
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#deletePaymentModal"
+                                    data-id="<?= $payment->getCardId() ?>"
+                                    >
+                                    Delete
+                                </button>
+                                </div>
+                            </div>
+                            </div>
+                        <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addPaymentModal">Add New Card</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Payment Modal -->
+        <div class="modal fade" id="addPaymentModal" tabindex="-1" aria-labelledby="addPaymentModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <form onsubmit="submitAddPayment(event)">
+                <div class="modal-content">
+                    <div class="modal-header">
+                    <h5 class="modal-title" id="addPaymentModalLabel">Add Payment Method</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                    <!-- Card Name -->
+                    <input class="form-control mb-2" id="card_name" placeholder="Payment method name" required>
+                    <!-- Card Number + Logo -->
+                    <div class="input-group mb-2">
+                        <input class="form-control" id="card_number" placeholder="Card Number" required oninput="detectCardType(this.value, 'card_type', 'card_logo_img')">
+                        <span class="input-group-text" style="width: 60px; background-color: white;">
+                        <img id="card_logo_img" src="" alt="" style="height: 24px; display: none;">
+                        </span>
+                    </div>
+                    <!-- Expiry -->
+                    <input class="form-control mb-2" id="expiry" placeholder="MM/YY" required>
+                    <!-- CVV (Not stored) -->
+                    <input class="form-control mb-2" id="cvv" placeholder="CVV" required pattern="\d{3,4}" maxlength="4" title="3- or 4-digit CVV">
+                    <!-- Auto-detected card type -->
+                    <input type="hidden" class="form-control mb-2" id="card_type" placeholder="Card Type" readonly>
+                    </div>
+                    <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    </div>
+                </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Edit Payment Modal -->
+        <div class="modal fade" id="editPaymentModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <form onsubmit="submitEditPayment(event)">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                        <h5 class="modal-title">Edit Payment Method</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <div class="modal-body">
+                        <input type="hidden" id="edit_card_id">
+                        <!-- Card Name -->
+                        <div class="mb-2">
+                            <label class="form-label">Name on Card</label>
+                            <input class="form-control" id="edit_card_name" placeholder="Cardholder Name" required>
+                        </div>
+                        <!-- Card Number + Logo -->
+                        <div class="mb-2">
+                            <label class="form-label">Card Number</label>
+                            <div class="input-group">
+                            <input class="form-control" id="edit_card_number" placeholder="Card Number" required oninput="detectCardType(this.value, 'edit_card_type', 'edit_card_logo_img')">
+                            <span class="input-group-text" style="width: 60px; background-color: white;">
+                                <img id="edit_card_logo_img" src="" alt="" style="height: 24px; display: none;">
+                            </span>
+                            </div>
+                        </div>
+                        <!-- Expiry -->
+                        <div class="mb-2">
+                            <label class="form-label">Expiry (MM/YY)</label>
+                            <input class="form-control" id="edit_card_expiry" placeholder="MM/YY" required>
+                        </div>
+                        <!-- CVV (Not stored) -->
+                        <div class="mb-2">
+                            <label class="form-label">CVV</label>
+                            <input class="form-control mb-2" placeholder="CVV" required pattern="\d{3,4}" maxlength="4" title="3- or 4-digit CVV">
+                        </div>
+                        <!-- Card Type (auto-detected) -->
+                        <div class="mb-2">
+                            <input type="hidden" class="form-control" id="edit_card_type" placeholder="Card Type" readonly>
+                        </div>
+                        </div>
+                        <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Delete Payment Modal -->
+        <div class="modal fade" id="deletePaymentModal" tabindex="-1" aria-labelledby="deletePaymentModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <form onsubmit="submitDeletePayment(event)">
+                <div class="modal-content">
+                    <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title" id="deletePaymentModalLabel">Delete Payment Method</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                    Are you sure you want to delete <strong id="delete_card_info">this card</strong>?
+                    <input type="hidden" id="delete_card_id">
+                    </div>
+                    <div class="modal-footer">
+                    <button type="submit" class="btn btn-danger">Yes, Delete</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    </div>
+                </div>
+                </form>
+            </div>
+        </div>
     </div>
   </div>
 </div>

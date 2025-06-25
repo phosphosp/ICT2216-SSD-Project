@@ -4,6 +4,7 @@ use Alimama\Models\DB;
 use Alimama\Models\Session;
 use Alimama\Models\ShippingEntity;
 use Alimama\Models\UserEntity;
+use Alimama\Models\PaymentEntity;
 
 class UserController {
     private $conn;
@@ -142,7 +143,15 @@ class UserController {
         while ($row = $result->fetch_assoc()) {
             $shippingEntities[] = new ShippingEntity($row);
         }
-
+        // Fetch card info for user
+        $stmt = $this->conn->prepare("SELECT * FROM credit_card_table WHERE user_id = ?");
+        $stmt->bind_param("i", $user_id);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $paymentEntities = [];
+        while ($row = $result->fetch_assoc()) {
+            $paymentEntities[] = new PaymentEntity($row);
+        }
         require __DIR__ . '/../views/userpage.php';
     }
 
