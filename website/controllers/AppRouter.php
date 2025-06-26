@@ -36,6 +36,11 @@ class AppRouter {
                 require_once __DIR__ . '/UserController.php';
                 (new UserController())->deleteUser();
                 break;
+            
+            case '/changepassword':
+                require_once __DIR__ . '/UserController.php';
+                (new UserController())->changePassword();
+            break;
 
             case '/shipping':
                 require_once __DIR__ . '/ShippingController.php';

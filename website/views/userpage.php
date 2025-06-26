@@ -238,7 +238,7 @@ use Alimama\Models\Session;
 <div class="row">
   <div class="leftcolumn">
     <div class="card">
-      <h5><a href="changepwform.php" style="color: rgb(1, 1, 1)">Change Password</a></h5>
+      <h5><a href="#" data-bs-toggle="modal" data-bs-target="#changePasswordModal" style="color: rgb(1, 1, 1)">Change Password</a></h5>
       <h5><a href="#" data-bs-toggle="modal" data-bs-target="#paymentMethodModal" style="color: rgb(1, 1, 1)">Payment Methods</a></h5>
       <h5><a href="#" data-bs-toggle="modal" data-bs-target="#shippingAddressModal" style="color: rgb(1, 1, 1)">Shipping Addresses</a></h5>
       <h5><a href="#" data-bs-toggle="modal" data-bs-target="#deleteAccountModal" style="color: rgb(1, 1, 1)">Delete Account</a></h5>
@@ -280,6 +280,40 @@ use Alimama\Models\Session;
 
         <button type="submit" class="btn btn-primary">Update Profile</button>
       </form>
+        
+        <!-- Change Password Modal -->
+        <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <form method="post" action="/changepassword" class="modal-content" id="changePasswordForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="changePasswordModalLabel">Change Password</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="user_id" value="<?= htmlspecialchars($user->getid()) ?>">
+
+                        <div class="mb-3">
+                            <label for="currentPassword" class="form-label">Current Password</label>
+                            <input type="password" name="current_password" id="currentPassword" class="form-control" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="newPassword" class="form-label">New Password</label>
+                            <input type="password" name="new_password" id="newPassword" class="form-control" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="confirmNewPassword" class="form-label">Confirm New Password</label>
+                            <input type="password" name="confirm_new_password" id="confirmNewPassword" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Update Password</button>
+                    </div>
+                </form>
+            </div>
+        </div>
 
         <!-- Delete Account Confirmation Modal -->
         <div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-labelledby="deleteAccountModalLabel" aria-hidden="true">

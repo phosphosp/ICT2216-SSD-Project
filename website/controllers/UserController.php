@@ -208,4 +208,77 @@ class UserController {
             echo "Failed to delete account: " . $delete_stmt->error;
         }
     }
+
+    public function changePassword() {
+        Session::start();
+
+        // Only allow POST
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            echo "Method Not Allowed";
+            exit;
+        }
+
+        $user_id = (int)($_POST['user_id'] ?? 0);
+        $current_password = trim($_POST['current_password'] ?? '');
+        $new_password = trim($_POST['new_password'] ?? '');
+        $confirm_new_password = trim($_POST['confirm_new_password'] ?? '');
+
+        // Ensure user is logged in and matches session
+        if (!Session::get('user_id') || $user_id !== Session::get('user_id')) {
+            http_response_code(403);
+            echo "Unauthorized action.";
+            exit;
+        }
+
+        // Validate input
+        if (empty($current_password) || empty($new_password) || empty($confirm_new_password)) {
+            http_response_code(400);
+            echo "All fields are required.";
+            exit;
+        }
+
+        if ($new_password !== $confirm_new_password) {
+            http_response_code(400);
+            echo "New password and confirmation do not match.";
+            exit;
+        }
+
+        // Fetch the user's current hashed password
+        $stmt = $this->conn->prepare("SELECT password FROM user_table WHERE user_id = ?");
+        $stmt->bind_param("i", $user_id);
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        if ($result->num_rows !== 1) {
+            http_response_code(404);
+            echo "User not found.";
+            exit;
+        }
+
+        $user = $result->fetch_assoc();
+        $hashed_password = $user['password'];
+
+        // Verify the current password
+        if (!password_verify($current_password, $hashed_password)) {
+            http_response_code(401);
+            echo "Current password is incorrect.";
+            exit;
+        }
+
+        // Hash the new password
+        $new_hashed_password = password_hash($new_password, PASSWORD_DEFAULT);
+
+        // Update the password in the database
+        $update_stmt = $this->conn->prepare("UPDATE user_table SET password = ? WHERE user_id = ?");
+        $update_stmt->bind_param("si", $new_hashed_password, $user_id);
+
+        if ($update_stmt->execute()) {
+            header("Location: /userpage");
+            exit;
+        } else {
+            $error = "Update failed: " . $stmt->error;
+        }
+    }
+
 }
