@@ -5,6 +5,8 @@ use Alimama\Models\Session;
 use Alimama\Models\CartEntity;
 use Alimama\Models\ShippingEntity;
 use Alimama\Models\PaymentEntity;
+use Alimama\Boundary\CartUI;
+
 class CartController {
     public function getCart(): void {
         Session::start();
@@ -66,8 +68,8 @@ class CartController {
         }
         $stmt->close();
 
-        // Pass to view
-        require __DIR__ . '/../views/cart.php';
+        // Use CartUI to display the view
+        CartUI::viewCart($cartItems, $shippingEntities, $paymentEntities);
     }
 
     public function addProductToCart(): void {

@@ -101,43 +101,76 @@ Session::start();
     </div>
 
     <div class="container mt-5" style="padding-bottom: 100px;">
-        <h2 class="mb-4 text-center">User Reviews</h2>
+    <h2 class="mb-4 text-center">User Reviews</h2>
 
-        <!-- Review Form -->
-        <?php if (Session::isLoggedIn()): ?>
-        <form method="POST" action="add_review.php" class="mb-4">
-            <input type="hidden" name="productid" value="[Product ID]">
+    <!-- Review Form -->
+    <?php if (\Alimama\Models\Session::isLoggedIn()): ?>
+        <form method="POST" action="/reviews/add" class="mb-4">
+            <input type="hidden" name="product_id" value="<?= htmlspecialchars($product->getProductId()) ?>">
             <div class="mb-3">
-            <input type="text" name="review_name" class="form-control" placeholder="Enter Review Title" required>
-            </div>
-            <div class="mb-3">
-            <textarea name="review_content" class="form-control" placeholder="Enter Review" rows="4" required></textarea>
+                <textarea name="review" class="form-control" placeholder="Enter your review..." rows="4" required></textarea>
             </div>
             <button type="submit" class="btn btn-info">Submit Review</button>
         </form>
-        <?php endif; ?>
+    <?php endif; ?>
 
-        <!-- Example Review Card -->
-        <div class="card mb-3">
-            <div class="card-body">
-            <h5 class="card-title">[Review Title]</h5>
-            <p class="card-text">[Review Content]</p>
-            <p class="card-text text-muted">By <strong>[Reviewer]</strong> on [Date]</p>
+    <!-- Reviews List -->
+    <?php if (!empty($reviews)): ?>
+        <?php foreach ($reviews as $review): ?>
+            <div class="card mb-3">
+                <div class="card-body">
+                    <p class="card-text"><?= htmlspecialchars($review->getReview()) ?></p>
+                    <p class="card-text text-muted">
+                        By <strong><?= htmlspecialchars($review->getUsername()) ?></strong>
+                        on <?= htmlspecialchars(date("F j, Y, g:i a", strtotime($review->getCreatedAt()))) ?>
+                    </p>
 
-            <!-- Optional Review Controls -->
-            <div class="d-flex gap-2">
-                <form action="deletereview.php" method="post">
-                <input type="hidden" name="reviewid" value="[Review ID]">
-                <button class="btn btn-sm btn-danger">Delete</button>
-                </form>
-                <form action="editreview.php" method="post">
-                <input type="hidden" name="reviewid" value="[Review ID]">
-                <button class="btn btn-sm btn-primary">Edit</button>
-                </form>
+                    <?php if (\Alimama\Models\Session::get('user_id') === $review->getUserId()): ?>
+                        <div class="d-flex gap-2">
+                            <!-- Delete Form -->
+                            <form method="POST" action="/reviews/delete" onsubmit="return confirm('Are you sure you want to delete this review?');">
+                                <input type="hidden" name="review_id" value="<?= $review->getReviewId() ?>">
+                                <input type="hidden" name="product_id" value="<?= htmlspecialchars($product->getProductId()) ?>">
+                                <button class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+
+                            <!-- Edit Button trigger modal -->
+                            <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#editReviewModal<?= $review->getReviewId() ?>">
+                                Edit
+                            </button>
+                        </div>
+
+                        <!-- Edit Review Modal -->
+                        <div class="modal fade" id="editReviewModal<?= $review->getReviewId() ?>" tabindex="-1" aria-labelledby="editReviewModalLabel<?= $review->getReviewId() ?>" aria-hidden="true">
+                            <div class="modal-dialog">
+                                <form method="POST" action="/reviews/edit">
+                                    <input type="hidden" name="review_id" value="<?= $review->getReviewId() ?>">
+                                    <input type="hidden" name="product_id" value="<?= $review->getProductId() ?>">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title" id="editReviewModalLabel<?= $review->getReviewId() ?>">Edit Review</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <textarea name="review" class="form-control" rows="4" required><?= htmlspecialchars($review->getReview()) ?></textarea>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                </div>
             </div>
-            </div>
-        </div>
+        <?php endforeach; ?>
+    <?php else: ?>
+        <p class="text-muted">No reviews yet. Be the first to leave one!</p>
+    <?php endif; ?>
     </div>
+
+    
     <!-- Edit Product Modal -->
     <div class="modal fade" id="editProductModal" tabindex="-1" aria-labelledby="editProductModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg">

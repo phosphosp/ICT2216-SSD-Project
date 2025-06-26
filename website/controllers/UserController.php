@@ -5,6 +5,8 @@ use Alimama\Models\Session;
 use Alimama\Models\ShippingEntity;
 use Alimama\Models\UserEntity;
 use Alimama\Models\PaymentEntity;
+use Alimama\Boundary\UserPageUI;
+use Alimama\Boundary\BaseUI;
 
 class UserController {
     private $conn;
@@ -25,14 +27,13 @@ class UserController {
             $stmt->bind_param("ssss", $username, $email, $password, $contactnumber);
 
             if ($stmt->execute()) {
-                header("Location: /login");
-                exit;
+                BaseUI::redirectTo('/login');
             } else {
-                $error = "Registration failed: " . $stmt->error;
+                BaseUI::showError("Registration failed: " . $stmt->error);
             }
         } else {
-            // Show registration form
-            require __DIR__ . '/../views/register.php';
+            // Show registration form using UserPageUI
+            UserPageUI::showRegisterForm();
             return;
         }
     }
@@ -55,31 +56,28 @@ class UserController {
                     Session::set('user_id', $user['user_id']);
                     Session::set('user_name', $user['user_name']);
                     Session::set('profile_pic', $user['profile_pic']);
-                    header("Location: /");
-                    exit;
+                    BaseUI::redirectTo('/');
                 } else {
-                    $error = "Invalid credentials.";
+                    BaseUI::showError("Invalid credentials.", 401);
                 }
             } else {
-                $error = "User not found.";
+                BaseUI::showError("User not found.", 404);
             }
         } else {
-            // Show login form
-            require __DIR__ . '/../views/login.php';
+            // Show login form using UserPageUI
+            UserPageUI::showLoginForm();
             return;
         }
     }
 
     public function logout() {
         Session::destroy();
-        header("Location: /login");
-        exit;
+        BaseUI::redirectTo('/login');
     }
 
     public function updateUser() {
         if (!Session::isLoggedIn()) {
-            header("Location: /login");
-            exit;
+            BaseUI::redirectTo('/login');
         }
         $user_id = Session::get('user_id');
 
@@ -104,7 +102,7 @@ class UserController {
                 if (move_uploaded_file($_FILES['pic']['tmp_name'], $target_path)) {
                     $profile_pic_path = $web_path;
                 } else {
-                    $error = "Failed to upload profile picture.";
+                    BaseUI::showError("Failed to upload profile picture.");
                 }
             }
 
@@ -124,7 +122,7 @@ class UserController {
                 }
                 $success = "Profile updated.";
             } else {
-                $error = "Update failed: " . $stmt->error;
+                BaseUI::showError("Update failed: " . $stmt->error);
             }
         }
 
@@ -152,7 +150,8 @@ class UserController {
         while ($row = $result->fetch_assoc()) {
             $paymentEntities[] = new PaymentEntity($row);
         }
-        require __DIR__ . '/../views/userpage.php';
+        // Use UserPageUI to display the view
+        UserPageUI::displayUserInfo($user, $shippingEntities, $paymentEntities);
     }
 
     public function deleteUser() {
@@ -160,18 +159,16 @@ class UserController {
 
         // Only allow POST
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            echo "Method Not Allowed";
-            exit;
+            BaseUI::showError("Method Not Allowed", 405);
+            return;
         }
         $user_id = (int)($_POST['user_id'] ?? 0);
         $input_password = $_POST['password'] ?? '';
 
         // Ensure user is logged in and matches session
         if (!Session::get('user_id') || $user_id !== Session::get('user_id')) {
-            http_response_code(403);
-            echo "Unauthorized action.";
-            exit;
+            BaseUI::showUnauthorized();
+            return;
         }
 
         // Fetch hashed password from DB
@@ -181,9 +178,8 @@ class UserController {
         $result = $stmt->get_result();
 
         if ($result->num_rows !== 1) {
-            http_response_code(404);
-            echo "User not found.";
-            exit;
+            BaseUI::showNotFound("User not found.");
+            return;
         }
 
         $user = $result->fetch_assoc();
@@ -191,9 +187,8 @@ class UserController {
 
         // Verify password
         if (!password_verify($input_password, $hashed_password)) {
-            http_response_code(401);
-            echo "Invalid password.";
-            exit;
+            BaseUI::showError("Invalid password.", 401);
+            return;
         }
 
         // Proceed with deletion
@@ -202,10 +197,10 @@ class UserController {
 
         if ($delete_stmt->execute()) {
             Session::destroy();
-            header("Location: /login?deleted=1");
-            exit;
+            BaseUI::redirectTo('/login?deleted=1');
+
         } else {
-            echo "Failed to delete account: " . $delete_stmt->error;
+            BaseUI::showError("Failed to delete user: " . $delete_stmt->error);
         }
     }
 

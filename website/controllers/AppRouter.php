@@ -114,6 +114,27 @@ class AppRouter {
             case '/order-details':
                 require __DIR__ . '/../views/orderdetails.php';
                 break;
+
+            case '/reviews/add':
+                require_once __DIR__ . '/ReviewController.php';
+                if ($method === 'POST') {
+                    (new ReviewController())->addReview();
+                }
+                break;
+
+            case '/reviews/edit':
+                require_once __DIR__ . '/ReviewController.php';
+                if ($method === 'POST') {
+                    (new ReviewController())->editReview();
+                }
+                break;
+
+            case '/reviews/delete':
+                require_once __DIR__ . '/ReviewController.php';
+                if ($method === 'POST') {
+                    (new ReviewController())->deleteReview();
+                }
+                break;
             
             // if no case matches, respond with 404 HTTP code and message
             default:
