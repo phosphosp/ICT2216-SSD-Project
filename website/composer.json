@@ -9,7 +9,8 @@
     "autoload": {
         "psr-4": {
             "Alimama\\Controllers\\": "controllers/",
-            "Alimama\\Models\\": "models/"
+            "Alimama\\Models\\": "models/",
+            "Alimama\\Boundary\\": "boundary/"
         }
     },
     "autoload-dev": {

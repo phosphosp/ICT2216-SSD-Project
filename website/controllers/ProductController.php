@@ -1,6 +1,6 @@
 <?php
 namespace Alimama\Controllers;
-
+use Alimama\Boundary\BaseUI;
 use Alimama\Boundary\ProductUI;
 use Alimama\Models\DB;
 use Alimama\Models\Session;
