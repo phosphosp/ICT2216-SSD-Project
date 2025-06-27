@@ -135,6 +135,11 @@ class AppRouter {
                     (new ReviewController())->deleteReview();
                 }
                 break;
+                
+            case '/search':
+                require_once __DIR__ . '/ProductController.php';
+                (new ProductController())->searchProducts();
+                break;
             
             // if no case matches, respond with 404 HTTP code and message
             default:

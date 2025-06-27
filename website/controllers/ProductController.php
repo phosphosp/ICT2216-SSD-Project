@@ -233,6 +233,44 @@ class ProductController {
         }
     }
 
+    public function searchProducts() {
+        Session::start();
+
+        $search_query = isset($_GET['search_query']) ? trim($_GET['search_query']) : '';
+        
+        if (empty($search_query)) {
+            // If no search query, show all products
+            $conn = DB::getConnection();
+            $stmt = $conn->prepare("SELECT p.*, u.user_name 
+                                FROM product_table p 
+                                JOIN user_table u ON p.user_id = u.user_id 
+                                ORDER BY p.created_at DESC");
+            $stmt->execute();
+        } else {
+            // Search in product name and description
+            $conn = DB::getConnection();
+            $search_param = "%{$search_query}%";
+            $stmt = $conn->prepare("SELECT p.*, u.user_name 
+                                FROM product_table p 
+                                JOIN user_table u ON p.user_id = u.user_id 
+                                WHERE p.product_name LIKE ? OR p.product_description LIKE ? 
+                                ORDER BY p.created_at DESC");
+            $stmt->bind_param("ss", $search_param, $search_param);
+            $stmt->execute();
+        }
+        
+        $result = $stmt->get_result();
+        
+        $products = [];
+        while ($row = $result->fetch_assoc()) {
+            $products[] = $row;
+        }
+        
+        $stmt->close();
+        
+        // Pass the search query and products to the view
+        require __DIR__ . '/../views/search_results.php';
+    }
 }
 
 ?>
