@@ -203,43 +203,43 @@ class UserController {
             BaseUI::showError("Failed to delete user: " . $delete_stmt->error);
         }
     }
-
+    
     public function changePassword() {
         Session::start();
+        header('Content-Type: application/json');
 
-        // Only allow POST
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             http_response_code(405);
-            echo "Method Not Allowed";
+            echo json_encode(["success" => false, "message" => "Method Not Allowed"]);
             exit;
         }
 
-        $user_id = (int)($_POST['user_id'] ?? 0);
-        $current_password = trim($_POST['current_password'] ?? '');
-        $new_password = trim($_POST['new_password'] ?? '');
-        $confirm_new_password = trim($_POST['confirm_new_password'] ?? '');
+        $rawInput = file_get_contents("php://input");
+        $input = json_decode($rawInput, true);
 
-        // Ensure user is logged in and matches session
+        $user_id = (int)($input['user_id'] ?? 0);
+        $current_password = trim($input['current_password'] ?? '');
+        $new_password = trim($input['new_password'] ?? '');
+        $confirm_new_password = trim($input['confirm_new_password'] ?? '');
+
         if (!Session::get('user_id') || $user_id !== Session::get('user_id')) {
             http_response_code(403);
-            echo "Unauthorized action.";
+            echo json_encode(["success" => false, "message" => "Unauthorized action."]);
             exit;
         }
 
-        // Validate input
         if (empty($current_password) || empty($new_password) || empty($confirm_new_password)) {
             http_response_code(400);
-            echo "All fields are required.";
+            echo json_encode(["success" => false, "message" => "All fields are required."]);
             exit;
         }
 
         if ($new_password !== $confirm_new_password) {
             http_response_code(400);
-            echo "New password and confirmation do not match.";
+            echo json_encode(["success" => false, "message" => "New password and confirmation do not match."]);
             exit;
         }
 
-        // Fetch the user's current hashed password
         $stmt = $this->conn->prepare("SELECT password FROM user_table WHERE user_id = ?");
         $stmt->bind_param("i", $user_id);
         $stmt->execute();
@@ -247,33 +247,25 @@ class UserController {
 
         if ($result->num_rows !== 1) {
             http_response_code(404);
-            echo "User not found.";
+            echo json_encode(["success" => false, "message" => "User not found."]);
             exit;
         }
 
         $user = $result->fetch_assoc();
-        $hashed_password = $user['password'];
-
-        // Verify the current password
-        if (!password_verify($current_password, $hashed_password)) {
+        if (!password_verify($current_password, $user['password'])) {
             http_response_code(401);
-            echo "Current password is incorrect.";
+            echo json_encode(["success" => false, "message" => "Current password is incorrect."]);
             exit;
         }
 
-        // Hash the new password
         $new_hashed_password = password_hash($new_password, PASSWORD_DEFAULT);
-
-        // Update the password in the database
         $update_stmt = $this->conn->prepare("UPDATE user_table SET password = ? WHERE user_id = ?");
         $update_stmt->bind_param("si", $new_hashed_password, $user_id);
 
         if ($update_stmt->execute()) {
-            header("Location: /userpage");
-            exit;
+            echo json_encode(["success" => true, "message" => "Password changed successfully."]);
         } else {
-            $error = "Update failed: " . $stmt->error;
+            echo json_encode(["success" => false, "message" => "Update failed."]);
         }
     }
-
 }

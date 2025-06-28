@@ -134,7 +134,42 @@ use Alimama\Models\Session;
             }
         });
     }
+    function submitChangePassword(event) {
+        event.preventDefault();
 
+        const data = {
+            user_id: document.getElementById('user_id').value,
+            current_password: document.getElementById('currentPassword').value,
+            new_password: document.getElementById('newPassword').value,
+            confirm_new_password: document.getElementById('confirmNewPassword').value
+        };
+
+        fetch('/changePassword', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        }).then(async res => {
+            const contentType = res.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                const text = await res.text();
+                console.error("Non-JSON response:", text); // 🔍 Show raw output
+                throw new Error("Expected JSON, got something else.");
+            }
+            return res.json();
+        })
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert("Error: " + data.message);
+            }
+        })
+        .catch(err => {
+            alert("Unexpected error. Please try again.");
+            console.error("Fetch error:", err);
+        });
+    }
     // Helpers
     function decodeHtml(html) {
         const txt = document.createElement('textarea');
@@ -284,13 +319,13 @@ use Alimama\Models\Session;
         <!-- Change Password Modal -->
         <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
             <div class="modal-dialog">
-                <form method="post" action="/changepassword" class="modal-content" id="changePasswordForm">
+                <form onsubmit="submitChangePassword(event)" class="modal-content" id="changePasswordForm">
                     <div class="modal-header">
                         <h5 class="modal-title" id="changePasswordModalLabel">Change Password</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <input type="hidden" name="user_id" value="<?= htmlspecialchars($user->getid()) ?>">
+                        <input type="hidden" name="user_id" id="user_id" value="<?= htmlspecialchars($user->getid()) ?>">
 
                         <div class="mb-3">
                             <label for="currentPassword" class="form-label">Current Password</label>

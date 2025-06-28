@@ -40,7 +40,7 @@ class AppRouter {
                 (new UserController())->deleteUser();
                 break;
             
-            case '/changepassword':
+            case '/changePassword':
                 require_once __DIR__ . '/UserController.php';
                 (new UserController())->changePassword();
             break;
