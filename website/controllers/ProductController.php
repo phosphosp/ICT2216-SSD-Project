@@ -2,6 +2,7 @@
 namespace Alimama\Controllers;
 
 use Alimama\Boundary\BaseUI;
+use Alimama\Boundary\IndexUI;
 use Alimama\Boundary\ProductUI;
 use Alimama\Models\DB;
 use Alimama\Models\Session;
@@ -270,6 +271,51 @@ class ProductController {
         
         // Pass the search query and products to the view
         require __DIR__ . '/../views/search_results.php';
+    }
+
+    //Get main page products (For main page)
+    public function getMainPageProducts() {
+        Session::start();
+
+        if (!Session::isLoggedIn()) {
+            header('Location: /login');
+            exit;
+        }
+
+        $conn = DB::getConnection();
+        //Get All Prods
+        $stmt = $conn->prepare("
+                                SELECT 
+                                p.product_id, p.product_name, p.product_pic, p.product_description, p.product_price, p.product_inventory, p.created_at, p.updated_at, u.user_name 
+                                FROM ict2216db.product_table p JOIN ict2216db.user_table u ON p.user_id = u.user_id;
+                            ");
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        $products = [];
+        while ($row = $result->fetch_assoc()) {
+            $products[] = $row;
+        }
+
+        //Get Newest Prods
+        $stmt = $conn->prepare("
+                                SELECT 
+                                p.product_id, p.product_name, p.product_pic, p.product_description, p.product_price, p.product_inventory, p.created_at, p.updated_at, u.user_name 
+                                FROM ict2216db.product_table p JOIN ict2216db.user_table u ON p.user_id = u.user_id
+                                ORDER BY p.created_at DESC;
+                            ");
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        $productsNew = [];
+        while ($row = $result->fetch_assoc()) {
+            $productsNew[] = $row;
+        }
+
+        $stmt->close();
+
+        // Pass the products to the view
+        IndexUI::viewProducts($products, $productsNew);
     }
 }
 

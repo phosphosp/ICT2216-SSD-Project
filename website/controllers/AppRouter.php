@@ -9,7 +9,10 @@ class AppRouter {
         switch ($request) {
             case '/' :
             case '/index':
-                require __DIR__ . '/../views/index.php';
+                require __DIR__ . '/ProductController.php';
+                // if ($method === 'GET'){
+                    (new ProductController())->getMainPageProducts();
+                // }
                 break;
 
             case '/login':
