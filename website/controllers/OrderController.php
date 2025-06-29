@@ -158,6 +158,43 @@ class OrderController {
             }
             $stmt->close();
 
+            // --- START NEW CODE TO UPDATE PRODUCT QUANTITIES ---
+            foreach ($cartItems as $item) {
+                $product_id = $item->getProductId();
+                $ordered_quantity = $item->getProductQuantity();
+
+                // Get current product quantity from product_table
+                $stmt = $conn->prepare("SELECT product_inventory FROM product_table WHERE product_id = ?");
+                if ($stmt === false) {
+                    throw new \Exception("Failed to prepare product quantity query: " . $conn->error);
+                }
+                $stmt->bind_param("i", $product_id);
+                if (!$stmt->execute()) {
+                    throw new \Exception("Failed to execute product quantity query: " . $stmt->error);
+                }
+                $productResult = $stmt->get_result();
+                $current_product_quantity = 0;
+                if ($row = $productResult->fetch_assoc()) {
+                    $current_product_quantity = $row['product_inventory'];
+                }
+                $stmt->close();
+
+                // Calculate new quantity
+                $new_quantity = $current_product_quantity - $ordered_quantity;
+
+                // Update product_table with the new quantity
+                $stmt = $conn->prepare("UPDATE product_table SET product_inventory = ? WHERE product_id = ?");
+                if ($stmt === false) {
+                    throw new \Exception("Failed to prepare product quantity update: " . $conn->error);
+                }
+                $stmt->bind_param("ii", $new_quantity, $product_id);
+                if (!$stmt->execute()) {
+                    throw new \Exception("Failed to update product quantity: " . $stmt->error);
+                }
+                $stmt->close();
+            }
+            // --- END NEW CODE TO UPDATE PRODUCT QUANTITIES ---
+
             // Clear the user's cart
             $stmt = $conn->prepare("DELETE FROM cart_table WHERE user_id = ?");
             if ($stmt === false) {
