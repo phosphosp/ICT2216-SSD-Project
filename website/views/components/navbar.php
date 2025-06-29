@@ -25,14 +25,6 @@ Session::start();
             </li>
             <?php endif; ?>
         </ul>
-        
-        <!-- Search form -->
-        <form class="d-flex mx-auto" action="/search" method="GET">
-            <div class="input-group">
-                <input class="form-control" type="search" name="search_query" placeholder="Search products..." aria-label="Search" value="<?= htmlspecialchars($_GET['search_query'] ?? '') ?>">
-                <button class="btn btn-outline-light" type="submit">Search</button>
-            </div>
-        </form>
 
         <?php if (isset($_SESSION['flash_success'])): ?>
             <script>
@@ -55,6 +47,13 @@ Session::start();
 
         <!-- Right-aligned menu -->
         <ul class="navbar-nav ms-auto">
+            <!-- Search form -->
+            <form class="d-flex mx-auto me-3" action="/search" method="GET">
+                <div class="input-group">
+                    <input class="form-control" type="search" name="search_query" placeholder="Search products..." aria-label="Search" value="<?= htmlspecialchars($_GET['search_query'] ?? '') ?>">
+                    <button class="btn btn-outline-light" type="submit">Search</button>
+                </div>
+            </form>
             <?php if (Session::isLoggedIn()): ?>
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
