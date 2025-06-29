@@ -20,6 +20,9 @@ Session::start();
             <li class="nav-item">
                 <a class="nav-link" href="/products">My Products</a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link" href="/orders">My Orders</a>
+            </li>
             <?php endif; ?>
         </ul>
         
