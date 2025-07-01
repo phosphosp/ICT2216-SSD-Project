@@ -52,6 +52,22 @@ class UserController {
                 $user = $result->fetch_assoc();
                 if (password_verify($password, $user['password'])) {
                     Session::start();
+
+                    // force create new session ID & delete old one
+                    session_regenerate_id(true);
+
+                    // refresh the session cookie's lifetime
+                    $params = session_get_cookie_params();
+                    setcookie(
+                        session_name(),
+                        session_id(),
+                        time() + 86400, // 1 day expiry
+                        $params["path"],
+                        $params["domain"],
+                        $params["secure"],
+                        $params["httponly"]
+                    );
+
                     Session::set('logged_in', true);
                     Session::set('user_id', $user['user_id']);
                     Session::set('user_name', $user['user_name']);
