@@ -335,6 +335,19 @@ use Alimama\Models\Session;
                 }
             });
         }
+
+        // Postal code only allows 6-digit numericals
+        const postalInputs = [
+            document.getElementById('postal_code'),
+            document.getElementById('edit_postal_code')
+        ];
+        postalInputs.forEach(input => {
+            if (input) {
+                input.addEventListener('input', function () {
+                    this.value = this.value.replace(/\D/g, '').slice(0, 6); // digits only, max 6
+                });
+            }
+        });
     });
     </script>
 </head>
@@ -526,7 +539,7 @@ use Alimama\Models\Session;
                     </div>
                     <div class="mb-3">
                         <label for="postal_code" class="form-label">Postal Code</label>
-                        <input type="text" class="form-control" id="postal_code" name="postal_code" required>
+                        <input type="text" class="form-control" id="postal_code" name="postal_code" required pattern="\d{6}" maxlength="6" title="Postal code must be exactly 6 digits">
                     </div>
                     </div>
 
@@ -565,7 +578,7 @@ use Alimama\Models\Session;
                     </div>
                     <div class="mb-3">
                         <label for="edit_postal_code" class="form-label">Postal Code</label>
-                        <input type="text" class="form-control" id="edit_postal_code" required>
+                        <input type="text" class="form-control" id="edit_postal_code" required pattern="\d{6}" maxlength="6" title="Postal code must be exactly 6 digits">
                     </div>
                     </div>
 
