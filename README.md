@@ -78,6 +78,14 @@ TBA
       http://localhost:8080
       ```
 
+7. **Populate the Website with fake users and products via Faker:**
+
+   * Open a new terminal from the project root directory and run:
+
+      ```bash
+      docker compose exec php php populate.php
+      ```
+
 ## Development & Quality Tools
 
 1. **Access the Database:**
