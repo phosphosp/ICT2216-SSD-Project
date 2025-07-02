@@ -122,6 +122,33 @@ class OrderController {
                 return;
             }
 
+            // Inventory validation
+            foreach ($cartItems as $item) {
+                $product_id = $item->getProductId();
+                $cart_qty = $item->getProductQuantity();
+
+                $stmt = $conn->prepare("SELECT product_inventory FROM product_table WHERE product_id = ?");
+                if ($stmt === false) {
+                    throw new \Exception("Failed to prepare inventory check query: " . $conn->error);
+                }
+                $stmt->bind_param("i", $product_id);
+                if (!$stmt->execute()) {
+                    throw new \Exception("Failed to execute inventory check query: " . $stmt->error);
+                }
+                $result = $stmt->get_result();
+                $available_stock = 0;
+                if ($row = $result->fetch_assoc()) {
+                    $available_stock = $row['product_inventory'];
+                }
+                $stmt->close();
+
+                if ($cart_qty > $available_stock) {
+                    $conn->rollback(); // roll back transaction if already started
+                    BaseUI::showError("Sorry, '{$item->getProductName()}' does not have enough stock to fulfill your order.");
+                    return;
+                }
+            }
+
             error_log("DEBUG: Cart items during checkout for user_id " . $user_id . ": " . print_r($cartItems, true));
 
             // Create new order
