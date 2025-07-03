@@ -20,6 +20,7 @@ Session::start();
             formData.append('product_price', document.getElementById('edit_product_price').value);
             formData.append('product_description', document.getElementById('edit_product_description').value);
             formData.append('product_inventory', document.getElementById('edit_product_inventory').value);
+            formData.append('csrf_token', document.getElementById('csrf_token').value);
             
             // Append file (only if selected)
             const fileInput = document.getElementById('edit_product_pic');
@@ -45,13 +46,14 @@ Session::start();
             event.preventDefault();
 
             const id = document.getElementById('delete_product_id').value;
+            const csrf_token = document.getElementById('csrf_token').value;
 
             fetch('/product-details', {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ product_id: id })
+                body: JSON.stringify({ product_id: id, csrf_token: csrf_token })
             }).then(res => {
                 if (res.ok) {
                     window.location.href = '/products';
@@ -92,6 +94,7 @@ Session::start();
                     <?php if (Session::isLoggedIn()): ?>
                         <form action="/cart" method="post">
                             <input type="hidden" name="product_id" value="<?= $product->getProductId() ?>">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                             <button class="btn btn-info"><i class="fas fa-cart-plus"></i> Add to cart</button>
                         </form>
                     <?php endif; ?>
@@ -104,9 +107,10 @@ Session::start();
     <h2 class="mb-4 text-center">User Reviews</h2>
 
     <!-- Review Form -->
-    <?php if (\Alimama\Models\Session::isLoggedIn()): ?>
+    <?php if (Session::isLoggedIn()): ?>
         <form method="POST" action="/reviews/add" class="mb-4">
             <input type="hidden" name="product_id" value="<?= htmlspecialchars($product->getProductId()) ?>">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
             <div class="mb-3">
                 <textarea name="review" class="form-control" placeholder="Enter your review..." rows="4" required></textarea>
             </div>
@@ -125,12 +129,13 @@ Session::start();
                         on <?= htmlspecialchars(date("F j, Y, g:i a", strtotime($review->getCreatedAt()))) ?>
                     </p>
 
-                    <?php if (\Alimama\Models\Session::get('user_id') === $review->getUserId()): ?>
+                    <?php if (Session::get('user_id') === $review->getUserId()): ?>
                         <div class="d-flex gap-2">
                             <!-- Delete Form -->
                             <form method="POST" action="/reviews/delete" onsubmit="return confirm('Are you sure you want to delete this review?');">
                                 <input type="hidden" name="review_id" value="<?= $review->getReviewId() ?>">
                                 <input type="hidden" name="product_id" value="<?= htmlspecialchars($product->getProductId()) ?>">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                                 <button class="btn btn-sm btn-danger">Delete</button>
                             </form>
 
@@ -146,6 +151,7 @@ Session::start();
                                 <form method="POST" action="/reviews/edit">
                                     <input type="hidden" name="review_id" value="<?= $review->getReviewId() ?>">
                                     <input type="hidden" name="product_id" value="<?= $review->getProductId() ?>">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                                     <div class="modal-content">
                                         <div class="modal-header">
                                             <h5 class="modal-title" id="editReviewModalLabel<?= $review->getReviewId() ?>">Edit Review</h5>
@@ -204,6 +210,7 @@ Session::start();
                     <label class="form-label">Replace Product Image</label>
                     <input type="file" id="edit_product_pic" accept="image/*" class="form-control">
                 </div>
+                <input type="hidden" name="csrf_token" id="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                 </div>
 
                 <div class="modal-footer">

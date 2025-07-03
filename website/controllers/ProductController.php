@@ -60,6 +60,13 @@ class ProductController {
         $desc = trim($_POST['product_description']);
         $price = floatval($_POST['product_price']);
         $inventory = intval($_POST['product_inventory']);
+        $csrf_token = $_POST['csrf_token'];
+
+        // Validate CSRF Token
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
+        }
 
         // Handle file upload
         $pic_path = '';
@@ -143,6 +150,13 @@ class ProductController {
         $product_price = (float) $_POST['product_price'];
         $product_description = trim($_POST['product_description']);
         $product_inventory = (int) $_POST['product_inventory'];
+        $csrf_token = $_POST['csrf_token'];
+
+        // Validate CSRF Token
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
+        }
 
         $conn = DB::getConnection();
 
@@ -199,6 +213,13 @@ class ProductController {
 
         $input = json_decode(file_get_contents('php://input'), true);
         $product_id = $input['product_id'] ?? null;
+        $csrf_token = $input['csrf_token'];
+
+        // Validate CSRF Token
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
+        }
 
         if (!$product_id || !is_numeric($product_id)) {
             BaseUI::showBadRequest("Invalid product ID.");

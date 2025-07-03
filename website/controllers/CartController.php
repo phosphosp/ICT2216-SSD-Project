@@ -87,6 +87,14 @@ class CartController {
             return;
         }
 
+        $csrf_token = $_POST['csrf_token'];
+
+        // Validate CSRF Token
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
+        }
+
         $product_id = (int) $_POST['product_id'];
         $user_id = Session::get('user_id');
         $conn = DB::getConnection();
@@ -156,6 +164,14 @@ class CartController {
             return;
         }
 
+        $csrf_token = $_POST['csrf_token'];
+
+        // Validate CSRF Token
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
+        }
+
         $product_id = (int) $_POST['product_id'];
         $user_id = Session::get('user_id');
         $conn = DB::getConnection();
@@ -208,6 +224,14 @@ class CartController {
         if (!isset($_POST['product_id']) || !is_numeric($_POST['product_id'])) {
             BaseUI::showBadRequest("Invalid product ID.");
             return;
+        }
+
+        $csrf_token = $_POST['csrf_token'];
+
+        // Validate CSRF Token
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
         }
 
         $product_id = (int) $_POST['product_id'];
@@ -278,6 +302,14 @@ class CartController {
         if (!isset($_POST['product_id']) || !is_numeric($_POST['product_id'])) {
             BaseUI::showBadRequest("Invalid product ID.");
             return;
+        }
+
+        $csrf_token = $_POST['csrf_token'];
+
+        // Validate CSRF Token
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
         }
 
         $product_id = (int) $_POST['product_id'];

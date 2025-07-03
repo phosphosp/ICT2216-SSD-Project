@@ -102,6 +102,12 @@ class UserController {
             $new_email = trim($_POST['email']);
             $new_contact = trim($_POST['contactnumber']);
             $profile_pic_path = null;
+            $csrf_token = $_POST['csrf_token'];
+            // Validate CSRF Token
+            if (!Session::validateCsrfToken($csrf_token)) {
+                BaseUI::showError("Invalid CSRF token.");
+                exit;
+            }
 
             // Handle profile picture upload
             if (isset($_FILES['pic']) && $_FILES['pic']['error'] === UPLOAD_ERR_OK) {
@@ -138,7 +144,7 @@ class UserController {
                 }
                 $success = "Profile updated.";
             } else {
-                BaseUI::showError("Update failed: " . $stmt->error);
+                BaseUI::showError("Update failed");
             }
         }
 
@@ -180,11 +186,18 @@ class UserController {
         }
         $user_id = (int)($_POST['user_id'] ?? 0);
         $input_password = $_POST['password'] ?? '';
+        $csrf_token = $_POST['csrf_token'];
 
         // Ensure user is logged in and matches session
         if (!Session::get('user_id') || $user_id !== Session::get('user_id')) {
             BaseUI::showUnauthorized();
             return;
+        }
+
+        // Validate CSRF Token
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
         }
 
         // Fetch hashed password from DB
@@ -216,7 +229,7 @@ class UserController {
             BaseUI::redirectTo('/login?deleted=1');
 
         } else {
-            BaseUI::showError("Failed to delete user: " . $delete_stmt->error);
+            BaseUI::showError("Failed to delete user");
         }
     }
     
@@ -233,11 +246,21 @@ class UserController {
         $rawInput = file_get_contents("php://input");
         $input = json_decode($rawInput, true);
 
+        // Extract fields
         $user_id = (int)($input['user_id'] ?? 0);
         $current_password = trim($input['current_password'] ?? '');
         $new_password = trim($input['new_password'] ?? '');
         $confirm_new_password = trim($input['confirm_new_password'] ?? '');
+        $csrf_token = $input['csrf_token'] ?? null;
 
+        // Validate CSRF Token
+        if (!Session::validateCsrfToken($csrf_token)) {
+            http_response_code(403);
+            echo json_encode(["success" => false, "message" => "Invalid CSRF token."]);
+            exit;
+        }
+
+        // Validate user authorization
         if (!Session::get('user_id') || $user_id !== Session::get('user_id')) {
             http_response_code(403);
             echo json_encode(["success" => false, "message" => "Unauthorized action."]);

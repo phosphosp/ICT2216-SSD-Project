@@ -4,6 +4,7 @@ namespace Alimama\Controllers;
 use Alimama\Models\DB;
 use Alimama\Models\Session;
 use Alimama\Models\ReviewEntity;
+use Alimama\Boundary\BaseUI;
 
 class ReviewController {
     // Get reviews for a specific product
@@ -63,6 +64,12 @@ class ReviewController {
         $review_content = trim($_POST['review']);
         $user_id = Session::get('user_id');
         $user_name = Session::get('user_name');
+        $csrf_token = $_POST['csrf_token'];
+        // Validate CSRF Token
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
+        }
 
         $conn = DB::getConnection();
         $stmt = $conn->prepare("INSERT INTO review_table (user_id, product_id, review, created_at, updated_at) 
@@ -91,7 +98,7 @@ class ReviewController {
             exit;
         }
 
-        $requiredFields = ['review_id', 'review'];
+        $requiredFields = ['review_id', 'review', 'csrf_token'];
         foreach ($requiredFields as $field) {
             if (empty($_POST[$field])) {
                 http_response_code(400);
@@ -103,6 +110,12 @@ class ReviewController {
         $review_id = intval($_POST['review_id']);
         $review_content = trim($_POST['review']);
         $user_id = Session::get('user_id');
+        $csrf_token = $_POST['csrf_token'];
+        // Validate CSRF Token
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
+        }
 
         $conn = DB::getConnection();
 
@@ -156,6 +169,13 @@ class ReviewController {
         if (!$review_id || !is_numeric($review_id) || !$product_id || !is_numeric($product_id)) {
             http_response_code(400);
             echo "Invalid review ID or product ID.";
+            exit;
+        }
+
+        $csrf_token = $_POST['csrf_token'];
+        // Validate CSRF Token
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
             exit;
         }
 

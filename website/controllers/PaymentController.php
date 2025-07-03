@@ -3,6 +3,7 @@ namespace Alimama\Controllers;
 
 use Alimama\Models\DB;
 use Alimama\Models\Session;
+use Alimama\Boundary\BaseUI;
 
 class PaymentController {
     public function addPayment() {
@@ -32,6 +33,13 @@ class PaymentController {
         $card_expiry = trim($data['card_expiry']);
         $card_type = $data['card_type'];
         $card_name = $data['card_name'] ?? '';
+        $csrf_token = $data['csrf_token'];
+
+        // Validate CSRF Token
+            if (!Session::validateCsrfToken($csrf_token)) {
+                BaseUI::showError("Invalid CSRF token.");
+                exit;
+            }
 
         // Validate format
         if (!preg_match('/^\d{15,16}$/', $card_number)) {
@@ -119,6 +127,13 @@ class PaymentController {
         $card_number = preg_replace('/\D/', '', $data['card_number'] ?? '');
         $card_expiry = trim($data['card_expiry'] ?? '');
         $card_type = trim($data['card_type'] ?? '');
+        $csrf_token = $data['csrf_token'];
+
+        // Validate CSRF Token
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
+        }
 
         // Validate required fields
         if (!$card_id || !$card_name || !$card_number || !$card_expiry || !$card_type) {
@@ -216,6 +231,13 @@ class PaymentController {
         $user_id = Session::get('user_id');
         $data = json_decode(file_get_contents('php://input'), true);
         $card_id = (int)($data['card_id'] ?? 0);
+        $csrf_token = $data['csrf_token'];
+
+        // Validate CSRF Token
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
+        }
 
         if (!$card_id) {
             http_response_code(400);

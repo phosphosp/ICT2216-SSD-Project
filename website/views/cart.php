@@ -43,14 +43,17 @@ Session::start();
                                 <?= $item->getProductQuantity() /* */?>
                                 <form action="/cart/decrement" method="post" class="ms-2">
                                     <input type="hidden" name="product_id" value="<?= $item->getProductId() /* */?>">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                                     <button type="submit" class="btn btn-sm btn-outline-secondary" title="Reduce quantity">−</button>
                                 </form>
                                 <form action="/cart/increment" method="post">
                                     <input type="hidden" name="product_id" value="<?= $item->getProductId() /* */?>">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                                     <button type="submit" class="btn btn-sm btn-outline-secondary" title="Increase quantity">+</button>
                                 </form>
                                 <form action="/cart/delete" method="post" class="ms-2">
                                     <input type="hidden" name="product_id" value="<?= $item->getProductId() /* */?>">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove item">🗑️</button>
                                 </form>
                                 </div>

@@ -2,6 +2,7 @@
 namespace Alimama\Models;
 
 class Session {
+    private const CSRF_KEY = '_csrf_token';
     public static function start() {
         if (session_status() === PHP_SESSION_NONE) {
             // secure session cookie settings
@@ -52,6 +53,39 @@ class Session {
 
             session_destroy();
         }
+    }
+
+    // --- CSRF Token functions ---
+    public static function generateCsrfToken(): string
+    {
+        self::start();
+
+        if (!isset($_SESSION[self::CSRF_KEY])) {
+            $_SESSION[self::CSRF_KEY] = bin2hex(random_bytes(32));
+        }
+
+        return $_SESSION[self::CSRF_KEY];
+    }
+
+    public static function getCsrfToken(): string
+    {
+        self::start();
+        return $_SESSION[self::CSRF_KEY] ?? self::generateCsrfToken();
+    }
+
+    public static function validateCsrfToken(?string $token): bool
+    {
+        self::start();
+
+        return isset($_SESSION[self::CSRF_KEY]) &&
+               $token &&
+               hash_equals($_SESSION[self::CSRF_KEY], $token);
+    }
+
+    public static function invalidateCsrfToken(): void
+    {
+        self::start();
+        unset($_SESSION[self::CSRF_KEY]);
     }
 }
 ?>

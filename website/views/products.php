@@ -90,6 +90,7 @@ Session::start(); // start session
                             <label class="form-label">Product Image</label>
                             <input type="file" name="product_pic" accept="image/*" class="form-control" required>
                         </div>
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                     </div>
                 </div>
                 <div class="modal-footer">
