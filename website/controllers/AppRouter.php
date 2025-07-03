@@ -9,7 +9,10 @@ class AppRouter {
         switch ($request) {
             case '/' :
             case '/index':
-                require __DIR__ . '/../views/index.php';
+                require __DIR__ . '/ProductController.php';
+                // if ($method === 'GET'){
+                    (new ProductController())->getMainPageProducts();
+                // }
                 break;
 
             case '/login':
@@ -36,8 +39,8 @@ class AppRouter {
                 require_once __DIR__ . '/UserController.php';
                 (new UserController())->deleteUser();
                 break;
-            
-            case '/changepassword':
+
+            case '/changePassword':
                 require_once __DIR__ . '/UserController.php';
                 (new UserController())->changePassword();
             break;
@@ -102,17 +105,42 @@ class AppRouter {
                 require __DIR__ . '/CartController.php';
                 (new CartController())->decrementProductQuantity();
                 break;
-                
+
             case '/cart/delete':
                 require __DIR__ . '/CartController.php';
                 (new CartController())->deleteProductFromCart();
+                break;
+
+            case '/checkout/process':
+                require_once __DIR__ . '/OrderController.php';
+                if ($method === 'POST') {
+                    (new OrderController())->createOrder();
+                } else {
+                    http_response_code(405);
+                    echo "Method Not Allowed.";
+                }
+                break;
 
             case '/checkout':
                 require __DIR__ . '/../views/checkout.php';
                 break;
 
+            case '/orders':
+                require_once __DIR__ . '/OrderController.php';
+                if ($method === 'GET') {
+                    (new OrderController())->getMyOrders();
+                }
+                break;
+
+            // CORRECTED: Route for order details to call the controller method
             case '/order-details':
-                require __DIR__ . '/../views/orderdetails.php';
+                require_once __DIR__ . '/OrderController.php'; // Ensure OrderController is included
+                if ($method === 'GET') {
+                    (new OrderController())->getOrderDetails(); // Call the getOrderDetails method
+                } else {
+                    http_response_code(405); // Method Not Allowed for non-GET requests
+                    echo "Method Not Allowed.";
+                }
                 break;
 
             case '/reviews/add':
@@ -135,8 +163,12 @@ class AppRouter {
                     (new ReviewController())->deleteReview();
                 }
                 break;
-            
-            // if no case matches, respond with 404 HTTP code and message
+
+            case '/search':
+                require_once __DIR__ . '/ProductController.php';
+                (new ProductController())->searchProducts();
+                break;
+
             default:
                 http_response_code(404);
                 echo "404 Not Found";
@@ -144,4 +176,3 @@ class AppRouter {
         }
     }
 }
-?>

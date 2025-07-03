@@ -2,6 +2,7 @@
 namespace Alimama\Controllers;
 
 use Alimama\Boundary\BaseUI;
+use Alimama\Boundary\IndexUI;
 use Alimama\Boundary\ProductUI;
 use Alimama\Models\DB;
 use Alimama\Models\Session;
@@ -233,6 +234,89 @@ class ProductController {
         }
     }
 
+    public function searchProducts() {
+        Session::start();
+
+        $search_query = isset($_GET['search_query']) ? trim($_GET['search_query']) : '';
+        
+        if (empty($search_query)) {
+            // If no search query, show all products
+            $conn = DB::getConnection();
+            $stmt = $conn->prepare("SELECT p.*, u.user_name 
+                                FROM product_table p 
+                                JOIN user_table u ON p.user_id = u.user_id 
+                                ORDER BY p.created_at DESC");
+            $stmt->execute();
+        } else {
+            // Search in product name and description
+            $conn = DB::getConnection();
+            $search_param = "%{$search_query}%";
+            $stmt = $conn->prepare("SELECT p.*, u.user_name 
+                                FROM product_table p 
+                                JOIN user_table u ON p.user_id = u.user_id 
+                                WHERE p.product_name LIKE ? OR p.product_description LIKE ? 
+                                ORDER BY p.created_at DESC");
+            $stmt->bind_param("ss", $search_param, $search_param);
+            $stmt->execute();
+        }
+        
+        $result = $stmt->get_result();
+        
+        $products = [];
+        while ($row = $result->fetch_assoc()) {
+            $products[] = $row;
+        }
+        
+        $stmt->close();
+        
+        // Pass the search query and products to the view
+        require __DIR__ . '/../views/search_results.php';
+    }
+
+    //Get main page products (For main page)
+    public function getMainPageProducts() {
+        Session::start();
+
+        if (!Session::isLoggedIn()) {
+            header('Location: /login');
+            exit;
+        }
+
+        $conn = DB::getConnection();
+        //Get All Prods
+        $stmt = $conn->prepare("
+                                SELECT 
+                                p.product_id, p.product_name, p.product_pic, p.product_description, p.product_price, p.product_inventory, p.created_at, p.updated_at, u.user_name 
+                                FROM ict2216db.product_table p JOIN ict2216db.user_table u ON p.user_id = u.user_id;
+                            ");
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        $products = [];
+        while ($row = $result->fetch_assoc()) {
+            $products[] = $row;
+        }
+
+        //Get Newest Prods
+        $stmt = $conn->prepare("
+                                SELECT 
+                                p.product_id, p.product_name, p.product_pic, p.product_description, p.product_price, p.product_inventory, p.created_at, p.updated_at, u.user_name 
+                                FROM ict2216db.product_table p JOIN ict2216db.user_table u ON p.user_id = u.user_id
+                                ORDER BY p.created_at DESC;
+                            ");
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        $productsNew = [];
+        while ($row = $result->fetch_assoc()) {
+            $productsNew[] = $row;
+        }
+
+        $stmt->close();
+
+        // Pass the products to the view
+        IndexUI::viewProducts($products, $productsNew);
+    }
 }
 
 ?>

@@ -84,7 +84,7 @@ use Alimama\Models\Session;
         event.preventDefault();
         const data = {
             card_number: document.getElementById('card_number').value,
-            card_expiry: document.getElementById('expiry').value,
+            card_expiry: document.getElementById('expiry_month').value + '/' + document.getElementById('expiry_year').value,
             card_type: document.getElementById('card_type').value,
             card_name: document.getElementById('card_name').value
         };
@@ -105,7 +105,7 @@ use Alimama\Models\Session;
             card_id: document.getElementById('edit_card_id').value,
             card_name: document.getElementById('edit_card_name').value,
             card_number: document.getElementById('edit_card_number').value,
-            card_expiry: document.getElementById('edit_card_expiry').value,
+            card_expiry: document.getElementById('edit_card_expiry_month').value + '/' + document.getElementById('edit_card_expiry_year').value,
             card_type: document.getElementById('edit_card_type').value
         };
 
@@ -134,7 +134,42 @@ use Alimama\Models\Session;
             }
         });
     }
+    function submitChangePassword(event) {
+        event.preventDefault();
 
+        const data = {
+            user_id: document.getElementById('user_id').value,
+            current_password: document.getElementById('currentPassword').value,
+            new_password: document.getElementById('newPassword').value,
+            confirm_new_password: document.getElementById('confirmNewPassword').value
+        };
+
+        fetch('/changePassword', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        }).then(async res => {
+            const contentType = res.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                const text = await res.text();
+                console.error("Non-JSON response:", text); // 🔍 Show raw output
+                throw new Error("Expected JSON, got something else.");
+            }
+            return res.json();
+        })
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert("Error: " + data.message);
+            }
+        })
+        .catch(err => {
+            alert("Unexpected error. Please try again.");
+            console.error("Fetch error:", err);
+        });
+    }
     // Helpers
     function decodeHtml(html) {
         const txt = document.createElement('textarea');
@@ -161,6 +196,9 @@ use Alimama\Models\Session;
         } else if (/^6(?:011|5\d{2})\d{0,12}/.test(cleaned)) {
             type = 'Discover';
             logo = 'assets/card-logos/discover.png';
+        } else if (cleaned.length >= 12) {
+            type = '';
+            logo = 'assets/card-logos/invalid.png';
         } else {
             type = '';
             logo = '';
@@ -192,13 +230,15 @@ use Alimama\Models\Session;
             const name = button.getAttribute('data-name');
             const number = button.getAttribute('data-number');
             const expiry = button.getAttribute('data-expiry');
+            const [month, year] = expiry.split('/');
             const type = button.getAttribute('data-type');
 
             // Populate modal inputs
             document.getElementById('edit_card_id').value = id;
             document.getElementById('edit_card_name').value = name;
             document.getElementById('edit_card_number').value = number;
-            document.getElementById('edit_card_expiry').value = expiry;
+            document.getElementById('edit_card_expiry_month').value = month;
+            document.getElementById('edit_card_expiry_year').value = year;
             document.getElementById('edit_card_type').value = type;
             });
         }
@@ -227,6 +267,86 @@ use Alimama\Models\Session;
         document.getElementById('editAddressModal').addEventListener('hide.bs.modal', () => {
             const focused = document.querySelector('#editAddressModal :focus');
             if (focused) focused.blur();
+        });
+
+        // Card number allow only digits
+        const cardNumberInputs = [
+            document.getElementById('card_number'),
+            document.getElementById('edit_card_number')
+        ];
+        cardNumberInputs.forEach(input => {
+            if (input) {
+                input.addEventListener('input', function () {
+                    this.value = this.value.replace(/\D/g, ''); // Digits only
+                });
+            }
+        });
+
+        // Expiry allow only digits and at most one slash
+        const expiryInputs = [
+            document.getElementById('expiry'),
+            document.getElementById('edit_card_expiry')
+        ];
+        expiryInputs.forEach(input => {
+            if (input) {
+                input.addEventListener('input', function () {
+                    // Keep only digits and slash
+                    this.value = this.value.replace(/[^0-9\/]/g, '');
+                    // Prevent more than one slash
+                    if ((this.value.match(/\//g) || []).length > 1) {
+                        this.value = this.value.replace(/\/$/, '');
+                    }
+                });
+            }
+        });
+
+        // CVV inputs allow only digits
+        const cvvInputs = [
+            document.getElementById('cvv'),
+            document.getElementById('edit_cvv')
+        ];
+        cvvInputs.forEach(input => {
+            if (input) {
+                input.addEventListener('input', function () {
+                    this.value = this.value.replace(/\D/g, '');
+                });
+            }
+        });
+
+        // Expiry month automatically move focus to expiry year
+        const expiryMonth = document.getElementById('expiry_month');
+        const expiryYear = document.getElementById('expiry_year');
+
+        if (expiryMonth && expiryYear) {
+            expiryMonth.addEventListener('input', function () {
+                if (this.value.length === 2) {
+                    expiryYear.focus();
+                }
+            });
+        }
+
+        const editExpiryMonth = document.getElementById('edit_card_expiry_month');
+        const editExpiryYear = document.getElementById('edit_card_expiry_year');
+
+        if (editExpiryMonth && editExpiryYear) {
+            editExpiryMonth.addEventListener('input', function () {
+                if (this.value.length === 2) {
+                    editExpiryYear.focus();
+                }
+            });
+        }
+
+        // Postal code only allows 6-digit numericals
+        const postalInputs = [
+            document.getElementById('postal_code'),
+            document.getElementById('edit_postal_code')
+        ];
+        postalInputs.forEach(input => {
+            if (input) {
+                input.addEventListener('input', function () {
+                    this.value = this.value.replace(/\D/g, '').slice(0, 6); // digits only, max 6
+                });
+            }
         });
     });
     </script>
@@ -284,13 +404,13 @@ use Alimama\Models\Session;
         <!-- Change Password Modal -->
         <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
             <div class="modal-dialog">
-                <form method="post" action="/changepassword" class="modal-content" id="changePasswordForm">
+                <form onsubmit="submitChangePassword(event)" class="modal-content" id="changePasswordForm">
                     <div class="modal-header">
                         <h5 class="modal-title" id="changePasswordModalLabel">Change Password</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <input type="hidden" name="user_id" value="<?= htmlspecialchars($user->getid()) ?>">
+                        <input type="hidden" name="user_id" id="user_id" value="<?= htmlspecialchars($user->getid()) ?>">
 
                         <div class="mb-3">
                             <label for="currentPassword" class="form-label">Current Password</label>
@@ -419,7 +539,7 @@ use Alimama\Models\Session;
                     </div>
                     <div class="mb-3">
                         <label for="postal_code" class="form-label">Postal Code</label>
-                        <input type="text" class="form-control" id="postal_code" name="postal_code" required>
+                        <input type="text" class="form-control" id="postal_code" name="postal_code" required pattern="\d{6}" maxlength="6" title="Postal code must be exactly 6 digits">
                     </div>
                     </div>
 
@@ -458,7 +578,7 @@ use Alimama\Models\Session;
                     </div>
                     <div class="mb-3">
                         <label for="edit_postal_code" class="form-label">Postal Code</label>
-                        <input type="text" class="form-control" id="edit_postal_code" required>
+                        <input type="text" class="form-control" id="edit_postal_code" required pattern="\d{6}" maxlength="6" title="Postal code must be exactly 6 digits">
                     </div>
                     </div>
 
@@ -556,13 +676,17 @@ use Alimama\Models\Session;
                     <input class="form-control mb-2" id="card_name" placeholder="Cardholder name" required>
                     <!-- Card Number + Logo -->
                     <div class="input-group mb-2">
-                        <input class="form-control" id="card_number" placeholder="Card Number" required oninput="detectCardType(this.value, 'card_type', 'card_logo_img')">
+                        <input class="form-control" id="card_number" placeholder="Card Number" required pattern="\d{16}" maxlength="16" title="Card number must be exactly 16 digits" oninput="detectCardType(this.value, 'card_type', 'card_logo_img')">
                         <span class="input-group-text" style="width: 60px; background-color: white;">
                         <img id="card_logo_img" src="" alt="" style="height: 24px; display: none;">
                         </span>
                     </div>
                     <!-- Expiry -->
-                    <input class="form-control mb-2" id="expiry" placeholder="MM/YY" required>
+                    <div class="d-flex gap-2 align-items-center mb-2">
+                        <input class="form-control" id="expiry_month" placeholder="MM" maxlength="2" required pattern="(0[1-9]|1[0-2])" title="Month must be 01-12">
+                        <span>/</span>
+                        <input class="form-control" id="expiry_year" placeholder="YY" maxlength="2" required pattern="\d{2}" title="Year must be 2 digits">
+                    </div>
                     <!-- CVV (Not stored) -->
                     <input class="form-control mb-2" id="cvv" placeholder="CVV" required pattern="\d{3,4}" maxlength="4" title="3- or 4-digit CVV">
                     <!-- Auto-detected card type -->
@@ -598,21 +722,23 @@ use Alimama\Models\Session;
                         <div class="mb-2">
                             <label class="form-label">Card Number</label>
                             <div class="input-group">
-                            <input class="form-control" id="edit_card_number" placeholder="Card Number" required oninput="detectCardType(this.value, 'edit_card_type', 'edit_card_logo_img')">
+                            <input class="form-control" id="edit_card_number" placeholder="Card Number" required pattern="\d{16}" maxlength="16" title="Card number must be exactly 16 digits" oninput="detectCardType(this.value, 'edit_card_type', 'edit_card_logo_img')">
                             <span class="input-group-text" style="width: 60px; background-color: white;">
                                 <img id="edit_card_logo_img" src="" alt="" style="height: 24px; display: none;">
                             </span>
                             </div>
                         </div>
                         <!-- Expiry -->
-                        <div class="mb-2">
-                            <label class="form-label">Expiry (MM/YY)</label>
-                            <input class="form-control" id="edit_card_expiry" placeholder="MM/YY" required>
+                        <label class="form-label">Expiry (MM/YY)</label>
+                        <div class="d-flex gap-2 align-items-center mb-2">
+                            <input class="form-control" id="edit_card_expiry_month" placeholder="MM" maxlength="2" required pattern="(0[1-9]|1[0-2])" title="Month must be 01-12">
+                            <span>/</span>
+                            <input class="form-control" id="edit_card_expiry_year" placeholder="YY" maxlength="2" required pattern="\d{2}" title="Year must be 2 digits">
                         </div>
                         <!-- CVV (Not stored) -->
                         <div class="mb-2">
                             <label class="form-label">CVV</label>
-                            <input class="form-control mb-2" placeholder="CVV" required pattern="\d{3,4}" maxlength="4" title="3- or 4-digit CVV">
+                            <input class="form-control mb-2" id="edit_cvv" placeholder="CVV" required pattern="\d{3,4}" maxlength="4" title="3- or 4-digit CVV">
                         </div>
                         <!-- Card Type (auto-detected) -->
                         <div class="mb-2">

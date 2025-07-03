@@ -6,14 +6,15 @@ use Alimama\Models\CartEntity;
 use Alimama\Models\ShippingEntity;
 use Alimama\Models\PaymentEntity;
 use Alimama\Boundary\CartUI;
+use Alimama\Boundary\BaseUI;
 
 class CartController {
     public function getCart(): void {
         Session::start();
 
         if (!Session::isLoggedIn()) {
-            header("Location: /login");
-            exit;
+            BaseUI::redirectTo('/login');
+            return;
         }
 
         $user_id = Session::get('user_id');
@@ -76,21 +77,33 @@ class CartController {
         Session::start();
 
         if (!Session::isLoggedIn()) {
-            http_response_code(401);
-            echo "Unauthorized";
-            exit;
+            BaseUI::showUnauthorized();
+            return;
         }
 
         // Validate POST input
         if (!isset($_POST['product_id']) || !is_numeric($_POST['product_id'])) {
-            http_response_code(400);
-            echo "Invalid product ID.";
+            BaseUI::showBadRequest("Invalid product ID.");
             return;
         }
 
         $product_id = (int) $_POST['product_id'];
         $user_id = Session::get('user_id');
         $conn = DB::getConnection();
+
+        // Check inventory before adding
+        $invCheck = $conn->prepare("SELECT product_inventory FROM product_table WHERE product_id = ?");
+        $invCheck->bind_param("i", $product_id);
+        $invCheck->execute();
+        $invCheck->bind_result($inventory);
+        $invCheck->fetch();
+        $invCheck->close();
+
+        if ($inventory <= 0) {
+            Session::set('flash_success', "This product is out of stock.");
+            BaseUI::redirectTo($_SERVER['HTTP_REFERER'] ?? '/products');
+            return;
+        }
 
         // Check if product already exists in cart
         $check = $conn->prepare("SELECT product_quantity FROM cart_table WHERE user_id = ? AND product_id = ?");
@@ -103,6 +116,11 @@ class CartController {
             $check->bind_result($currentQty);
             $check->fetch();
             $newQty = $currentQty + 1;
+
+            // Cap to inventory limit
+            if ($newQty > $inventory) {
+                $newQty = $inventory;
+            }
 
             $update = $conn->prepare("UPDATE cart_table SET product_quantity = ? WHERE user_id = ? AND product_id = ?");
             $update->bind_param("iii", $newQty, $user_id, $product_id);
@@ -121,22 +139,20 @@ class CartController {
         // Redirect
         Session::set('flash_success', "Product added to cart successfully.");
         $redirectUrl = $_SERVER['HTTP_REFERER'] ?? '/cart';
-        header("Location: $redirectUrl");
-        exit;
+        BaseUI::redirectTo($redirectUrl);
+        return;
     }
 
     public function decrementProductQuantity(): void {
         Session::start();
 
         if (!Session::isLoggedIn()) {
-            http_response_code(401);
-            echo "Unauthorized";
-            exit;
+            BaseUI::showUnauthorized();
+            return;
         }
 
         if (!isset($_POST['product_id']) || !is_numeric($_POST['product_id'])) {
-            http_response_code(400);
-            echo "Invalid product ID.";
+            BaseUI::showBadRequest("Invalid product ID.");
             return;
         }
 
@@ -152,8 +168,7 @@ class CartController {
 
         if ($stmt->num_rows === 0) {
             $stmt->close();
-            http_response_code(404);
-            echo "Item not found in cart.";
+            BaseUI::showNotFound("Item not found in cart.");
             return;
         }
 
@@ -178,22 +193,20 @@ class CartController {
         $_SESSION['flash_success'] = "Cart updated.";
 
         $redirect = $_SERVER['HTTP_REFERER'] ?? '/cart';
-        header("Location: $redirect");
-        exit;
+        BaseUI::redirectTo($redirect);
+        return;
     }
 
     public function incrementProductQuantity(): void {
         Session::start();
 
         if (!Session::isLoggedIn()) {
-            http_response_code(401);
-            echo "Unauthorized";
-            exit;
+            BaseUI::showUnauthorized();
+            return;
         }
 
         if (!isset($_POST['product_id']) || !is_numeric($_POST['product_id'])) {
-            http_response_code(400);
-            echo "Invalid product ID.";
+            BaseUI::showBadRequest("Invalid product ID.");
             return;
         }
 
@@ -215,19 +228,29 @@ class CartController {
         // Validate if item is available
         if ($stmt->num_rows === 0) {
             $stmt->close();
-            http_response_code(404);
-            echo "Item not found in cart.";
+            BaseUI::showNotFound("Item not found in cart.");
             return;
         }
         $stmt->bind_result($currentQty, $maxStock);
         $stmt->fetch();
         $stmt->close();
 
+        // Prevent increment if stock is 0
+        if ($maxStock <= 0) {
+            $_SESSION['flash_success'] = "This item is currently out of stock.";
+            $delete = $conn->prepare("DELETE FROM cart_table WHERE user_id = ? AND product_id = ?");
+            $delete->bind_param("ii", $user_id, $product_id);
+            $delete->execute();
+            $delete->close();
+            BaseUI::redirectTo('/cart');
+            return;
+        }
+
         // Validate if quantity > max stock
         if ($currentQty >= $maxStock) {
             $_SESSION['flash_success'] = "You have reached the maximum stock for this item.";
             $update = $conn->prepare("UPDATE cart_table SET product_quantity = ? WHERE user_id = ? AND product_id = ?");
-            $update->bind_param("iii", $maxStock,$user_id, $product_id);
+            $update->bind_param("iii", $maxStock, $user_id, $product_id);
             $update->execute();
             $update->close();
         } else {
@@ -240,22 +263,20 @@ class CartController {
         }
 
         $redirect = $_SERVER['HTTP_REFERER'] ?? '/cart';
-        header("Location: $redirect");
-        exit;
+        BaseUI::redirectTo($redirect);
+        return;
     }
 
     public function deleteProductFromCart(): void {
         Session::start();
 
         if (!Session::isLoggedIn()) {
-            http_response_code(401);
-            echo "Unauthorized";
-            exit;
+            BaseUI::showUnauthorized();
+            return;
         }
 
         if (!isset($_POST['product_id']) || !is_numeric($_POST['product_id'])) {
-            http_response_code(400);
-            echo "Invalid product ID.";
+            BaseUI::showBadRequest("Invalid product ID.");
             return;
         }
 
@@ -271,8 +292,8 @@ class CartController {
         $_SESSION['flash_success'] = "Item removed from cart.";
 
         $redirect = $_SERVER['HTTP_REFERER'] ?? '/cart';
-        header("Location: $redirect");
-        exit;
+        BaseUI::redirectTo($redirect);
+        return;
     }
 }
 ?>
