@@ -56,11 +56,12 @@ class ProductController {
             BaseUI::showBadRequest("Product image is required.");
         }
         $user_id = $_SESSION['user_id'];
-        $name = trim($_POST['product_name']);
-        $desc = trim($_POST['product_description']);
-        $price = floatval($_POST['product_price']);
-        $inventory = intval($_POST['product_inventory']);
-        $csrf_token = $_POST['csrf_token'];
+        $name = isset($_POST['product_name']) && is_string($_POST['product_name']) ? trim($_POST['product_name']) : '';
+        $desc = isset($_POST['product_description']) && is_string($_POST['product_description']) ? trim($_POST['product_description']) : '';
+        $price = isset($_POST['product_price']) && is_numeric($_POST['product_price']) ? (float)$_POST['product_price'] : 0.0;
+        $inventory = isset($_POST['product_inventory']) && is_numeric($_POST['product_inventory']) ? (int)$_POST['product_inventory'] : 0;
+        $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
+
 
         // Validate CSRF Token
         if (!Session::validateCsrfToken($csrf_token)) {
@@ -89,11 +90,13 @@ class ProductController {
     public function getProductDetails() {
         Session::start();
 
-        if (!isset($_GET['product_id']) || !is_numeric($_GET['product_id'])) {
+        $product_id = isset($_GET['product_id']) && is_numeric($_GET['product_id']) ? (int)$_GET['product_id'] : 0;
+
+        if ($product_id <= 0) {
             BaseUI::showBadRequest("Invalid product ID.");
+            return;
         }
 
-        $product_id = intval($_GET['product_id']);
         $conn = DB::getConnection();
 
         // Fetch product details
@@ -145,12 +148,12 @@ class ProductController {
             }
         }
 
-        $product_id = (int) $_POST['product_id'];
-        $product_name = trim($_POST['product_name']);
-        $product_price = (float) $_POST['product_price'];
-        $product_description = trim($_POST['product_description']);
-        $product_inventory = (int) $_POST['product_inventory'];
-        $csrf_token = $_POST['csrf_token'];
+        $product_id = isset($_POST['product_id']) && is_numeric($_POST['product_id']) ? (int)$_POST['product_id'] : 0;
+        $product_name = isset($_POST['product_name']) && is_string($_POST['product_name']) ? trim($_POST['product_name']) : '';
+        $product_description = isset($_POST['product_description']) && is_string($_POST['product_description']) ? trim($_POST['product_description']) : '';
+        $product_price = isset($_POST['product_price']) && is_numeric($_POST['product_price']) ? (float)$_POST['product_price'] : 0.0;
+        $product_inventory = isset($_POST['product_inventory']) && is_numeric($_POST['product_inventory']) ? (int)$_POST['product_inventory'] : 0;
+        $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
 
         // Validate CSRF Token
         if (!Session::validateCsrfToken($csrf_token)) {
@@ -211,9 +214,23 @@ class ProductController {
             BaseUI::showUnauthorized();
         }
 
-        $input = json_decode(file_get_contents('php://input'), true);
-        $product_id = $input['product_id'] ?? null;
-        $csrf_token = $input['csrf_token'];
+        $rawInput = file_get_contents('php://input');
+
+        if ($rawInput === false) {
+            http_response_code(400);
+            echo "Failed to read input.";
+            return;
+        }
+
+        $data = json_decode($rawInput, true);
+        if (!is_array($data)) {
+            http_response_code(400);
+            echo "Invalid JSON input.";
+            return;
+        }
+
+        $product_id = $data['product_id'] ?? null;
+        $csrf_token = isset($data['csrf_token']) && is_string($data['csrf_token']) ? $data['csrf_token'] : null;
 
         // Validate CSRF Token
         if (!Session::validateCsrfToken($csrf_token)) {
@@ -258,7 +275,7 @@ class ProductController {
     public function searchProducts() {
         Session::start();
 
-        $search_query = isset($_GET['search_query']) ? trim($_GET['search_query']) : '';
+        $search_query = isset($_GET['search_query']) && is_string($_GET['search_query']) ? trim($_GET['search_query']) : '';
         
         if (empty($search_query)) {
             // If no search query, show all products

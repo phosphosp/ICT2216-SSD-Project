@@ -1,6 +1,11 @@
 <?php
 use Alimama\Models\DB;
 use Alimama\Models\Session;
+
+/** @psalm-suppress UnnecessaryVarAnnotation */
+/** @var \Alimama\Models\ProductEntity $product */
+/** @var \Alimama\Models\ReviewEntity[] $reviews */
+
 Session::start();
 ?>
 <html>
@@ -81,7 +86,7 @@ Session::start();
                 <h1 class="mb-2"><?= htmlspecialchars($product->getProductName()) ?></h1>
                 <h3 class="text-success mb-3">SGD$<?= number_format($product->getProductPrice(), 2) ?></h3>
                 <p class="text-muted">Uploaded by <strong><?= htmlspecialchars($product->getUsername()) ?></strong></p>
-                <p class="text-muted">Only <strong><?= htmlspecialchars($product->getProductInventory()) ?></strong> left!</p>
+                <p class="text-muted">Only <strong><?= htmlspecialchars((string)$product->getProductInventory()) ?></strong> left!</p>
                 <p><?= nl2br(htmlspecialchars($product->getProductDescription())) ?></p>
 
                 <!-- Buttons -->
@@ -109,7 +114,7 @@ Session::start();
     <!-- Review Form -->
     <?php if (Session::isLoggedIn()): ?>
         <form method="POST" action="/reviews/add" class="mb-4">
-            <input type="hidden" name="product_id" value="<?= htmlspecialchars($product->getProductId()) ?>">
+            <input type="hidden" name="product_id" value="<?= htmlspecialchars((string)$product->getProductId()) ?>">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
             <div class="mb-3">
                 <textarea name="review" class="form-control" placeholder="Enter your review..." rows="4" required></textarea>
@@ -126,7 +131,7 @@ Session::start();
                     <p class="card-text"><?= htmlspecialchars($review->getReview()) ?></p>
                     <p class="card-text text-muted">
                         By <strong><?= htmlspecialchars($review->getUsername()) ?></strong>
-                        on <?= htmlspecialchars(date("F j, Y, g:i a", strtotime($review->getCreatedAt()))) ?>
+                        on <?= htmlspecialchars(($timestamp = strtotime($review->getCreatedAt())) !== false ? date("F j, Y, g:i a", $timestamp) : 'Unknown date') ?>
                     </p>
 
                     <?php if (Session::get('user_id') === $review->getUserId()): ?>
@@ -134,7 +139,7 @@ Session::start();
                             <!-- Delete Form -->
                             <form method="POST" action="/reviews/delete" onsubmit="return confirm('Are you sure you want to delete this review?');">
                                 <input type="hidden" name="review_id" value="<?= $review->getReviewId() ?>">
-                                <input type="hidden" name="product_id" value="<?= htmlspecialchars($product->getProductId()) ?>">
+                                <input type="hidden" name="product_id" value="<?= htmlspecialchars((string)$product->getProductId()) ?>">
                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                                 <button class="btn btn-sm btn-danger">Delete</button>
                             </form>

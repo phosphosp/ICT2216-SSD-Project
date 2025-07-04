@@ -18,7 +18,20 @@ class PaymentController {
         $user_id = Session::get('user_id');
 
         // Parse JSON input
-        $data = json_decode(file_get_contents('php://input'), true);
+        $rawInput = file_get_contents('php://input');
+
+        if ($rawInput === false) {
+            http_response_code(400);
+            echo "Failed to read input.";
+            return;
+        }
+
+        $data = json_decode($rawInput, true);
+        if (!is_array($data)) {
+            http_response_code(400);
+            echo "Invalid JSON input.";
+            return;
+        }
 
         $required = ['card_number', 'card_expiry', 'card_type'];
         foreach ($required as $field) {
@@ -29,11 +42,17 @@ class PaymentController {
             }
         }
 
-        $card_number = preg_replace('/\D/', '', $data['card_number']); // digits only
-        $card_expiry = trim($data['card_expiry']);
-        $card_type = $data['card_type'];
-        $card_name = $data['card_name'] ?? '';
-        $csrf_token = $data['csrf_token'];
+        $card_number = isset($data['card_number']) ? preg_replace('/\D/', '', (string) $data['card_number']) : ''; // digits only
+        $card_expiry = trim((string)($data['card_expiry'] ?? ''));
+        $card_type = trim((string)($data['card_type'] ?? ''));
+        $card_name = trim((string)($data['card_name'] ?? ''));
+        $csrf_token = isset($data['csrf_token']) && is_string($data['csrf_token']) ? $data['csrf_token'] : null;
+
+        if ($card_number === null || $card_number === '') {
+            http_response_code(400);
+            echo "Card number is missing or invalid.";
+            return;
+        }
 
         // Validate CSRF Token
             if (!Session::validateCsrfToken($csrf_token)) {
@@ -73,6 +92,11 @@ class PaymentController {
         }
 
         // Check if card is expired
+        if (strpos($card_expiry, '/') === false) {
+            http_response_code(400);
+            echo "Invalid expiry format. Use MM/YY.";
+            return;
+        }
         list($month, $year) = explode('/', $card_expiry);
         $currentYear = (int) date('y'); // last two digits
         $currentMonth = (int) date('m');
@@ -89,7 +113,20 @@ class PaymentController {
         $conn = DB::getConnection();
 
         // Encrypt card number
-        $key = sodium_hex2bin(getenv('SECRET_KEY'));
+        $secretKey = getenv('SECRET_KEY');
+        if ($secretKey === false) {
+            http_response_code(500);
+            echo "Encryption key is missing.";
+            return;
+        }
+        $key = sodium_hex2bin($secretKey);
+
+        if ($card_number === null || $card_number === '') {
+            http_response_code(400);
+            echo "Card number is required for encryption.";
+            return;
+        }
+
         $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
         $ciphertext = sodium_crypto_secretbox($card_number, $nonce, $key);
         $encrypted_card_number = base64_encode($nonce . $ciphertext);
@@ -121,7 +158,21 @@ class PaymentController {
         $user_id = Session::get('user_id');
 
         // Read JSON input from PUT request
-        $data = json_decode(file_get_contents('php://input'), true);
+        $rawInput = file_get_contents('php://input');
+
+        if ($rawInput === false) {
+            http_response_code(400);
+            echo "Failed to read input.";
+            return;
+        }
+
+        $data = json_decode($rawInput, true);
+        if (!is_array($data)) {
+            http_response_code(400);
+            echo "Invalid JSON input.";
+            return;
+        }
+
         if (!$data) {
             http_response_code(400);
             echo "Invalid JSON input.";
@@ -129,11 +180,11 @@ class PaymentController {
         }
 
         $card_id = (int) ($data['card_id'] ?? 0);
-        $card_name = $data['card_name'] ?? '';
-        $card_number = preg_replace('/\D/', '', $data['card_number'] ?? '');
-        $card_expiry = trim($data['card_expiry'] ?? '');
-        $card_type = trim($data['card_type'] ?? '');
-        $csrf_token = $data['csrf_token'];
+        $card_number = isset($data['card_number']) ? preg_replace('/\D/', '', (string) $data['card_number']) : '';
+        $card_expiry = trim((string)($data['card_expiry'] ?? ''));
+        $card_type = trim((string)($data['card_type'] ?? ''));
+        $card_name = trim((string)($data['card_name'] ?? ''));
+        $csrf_token = isset($data['csrf_token']) && is_string($data['csrf_token']) ? $data['csrf_token'] : null;
 
         // Validate CSRF Token
         if (!Session::validateCsrfToken($csrf_token)) {
@@ -168,6 +219,11 @@ class PaymentController {
         }
 
         // Check if card is expired
+        if (strpos($card_expiry, '/') === false) {
+            http_response_code(400);
+            echo "Invalid expiry format. Use MM/YY.";
+            return;
+        }
         list($month, $year) = explode('/', $card_expiry);
         $currentYear = (int) date('y'); // last two digits
         $currentMonth = (int) date('m');
@@ -198,6 +254,7 @@ class PaymentController {
         $stmt = $conn->prepare("SELECT user_id FROM credit_card_table WHERE card_id = ?");
         $stmt->bind_param("i", $card_id);
         $stmt->execute();
+        $owner_id = null;
         $stmt->bind_result($owner_id);
         if (!$stmt->fetch()) {
             http_response_code(404);
@@ -213,7 +270,13 @@ class PaymentController {
         }
 
         // Encrypt card number
-        $key = sodium_hex2bin(getenv('SECRET_KEY'));
+        $secretKey = getenv('SECRET_KEY');
+        if ($secretKey === false) {
+            http_response_code(500);
+            echo "Encryption key is missing.";
+            return;
+        }
+        $key = sodium_hex2bin($secretKey);
         $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
         $ciphertext = sodium_crypto_secretbox($card_number, $nonce, $key);
         $encrypted_card_number = base64_encode($nonce . $ciphertext);
@@ -241,9 +304,23 @@ class PaymentController {
         }
 
         $user_id = Session::get('user_id');
-        $data = json_decode(file_get_contents('php://input'), true);
+        $rawInput = file_get_contents('php://input');
+
+        if ($rawInput === false) {
+            http_response_code(400);
+            echo "Failed to read input.";
+            return;
+        }
+
+        $data = json_decode($rawInput, true);
+        if (!is_array($data)) {
+            http_response_code(400);
+            echo "Invalid JSON input.";
+            return;
+        }
+
         $card_id = (int)($data['card_id'] ?? 0);
-        $csrf_token = $data['csrf_token'];
+        $csrf_token = isset($data['csrf_token']) && is_string($data['csrf_token']) ? $data['csrf_token'] : null;
 
         // Validate CSRF Token
         if (!Session::validateCsrfToken($csrf_token)) {
@@ -263,6 +340,7 @@ class PaymentController {
         $stmt = $conn->prepare("SELECT user_id FROM credit_card_table WHERE card_id = ?");
         $stmt->bind_param("i", $card_id);
         $stmt->execute();
+        $owner_id = null;
         $stmt->bind_result($owner_id);
         if (!$stmt->fetch()) {
             http_response_code(404);

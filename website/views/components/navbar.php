@@ -50,7 +50,7 @@ Session::start();
             <!-- Search form -->
             <form class="d-flex mx-auto me-3" action="/search" method="GET">
                 <div class="input-group">
-                    <input class="form-control" type="search" name="search_query" placeholder="Search products..." aria-label="Search" value="<?= htmlspecialchars($_GET['search_query'] ?? '') ?>">
+                    <input class="form-control" type="search" name="search_query" placeholder="Search products..." aria-label="Search" value="<?= htmlspecialchars(isset($_GET['search_query']) && is_string($_GET['search_query']) ? $_GET['search_query'] : '') ?>">
                     <button class="btn btn-outline-light" type="submit">Search</button>
                 </div>
             </form>

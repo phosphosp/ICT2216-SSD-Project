@@ -1,11 +1,13 @@
 <?php
 namespace Alimama\Controllers;
 
+/** @psalm-suppress UnusedClass */
+
 class AppRouter {
     // routes the incoming HTTP request to appropriate handler
     // (i.e. visiting http://localhost:8080/products sets $request = '/products')
     public function route($request) {
-        $method = $_SERVER['REQUEST_METHOD'];
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
         switch ($request) {
             case '/' :
             case '/index':

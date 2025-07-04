@@ -60,11 +60,18 @@ class ReviewController {
             }
         }
 
-        $product_id = intval($_POST['product_id']);
-        $review_content = trim($_POST['review']);
+        $product_id = isset($_POST['product_id']) && is_numeric($_POST['product_id']) ? (int)$_POST['product_id'] : 0;
+        $review_content = isset($_POST['review']) && is_string($_POST['review']) ? trim((string)$_POST['review']) : '';
+
+        if ($product_id <= 0 || $review_content === '') {
+            http_response_code(400);
+            echo "Invalid input";
+            exit;
+        }
+
         $user_id = Session::get('user_id');
         $user_name = Session::get('user_name');
-        $csrf_token = $_POST['csrf_token'];
+        $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
         // Validate CSRF Token
         if (!Session::validateCsrfToken($csrf_token)) {
             BaseUI::showError("Invalid CSRF token.");
@@ -107,10 +114,18 @@ class ReviewController {
             }
         }
 
-        $review_id = intval($_POST['review_id']);
-        $review_content = trim($_POST['review']);
+        $product_id = isset($_POST['product_id']) && is_numeric($_POST['product_id']) ? (int)$_POST['product_id'] : 0;
+        $review_id = isset($_POST['review_id']) && is_string($_POST['review_id']) ? (int)$_POST['review_id'] : 0;
+        $review_content = isset($_POST['review']) && is_string($_POST['review']) ? trim((string)$_POST['review']) : '';
+
+        if ($review_id <= 0 || $product_id <= 0 || $review_content === '') {
+            http_response_code(400);
+            echo "Invalid input.";
+            exit;
+        }
+
         $user_id = Session::get('user_id');
-        $csrf_token = $_POST['csrf_token'];
+        $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
         // Validate CSRF Token
         if (!Session::validateCsrfToken($csrf_token)) {
             BaseUI::showError("Invalid CSRF token.");
@@ -149,7 +164,7 @@ class ReviewController {
 
         $stmt->close();
 
-        header("Location: /product-details?product_id=" . $_POST['product_id']);
+        header("Location: /product-details?product_id=$product_id");
         exit;
     }
 
@@ -163,16 +178,16 @@ class ReviewController {
             exit;
         }
 
-        $review_id = $_POST['review_id'] ?? null;
-        $product_id = $_POST['product_id'] ?? null;
+        $review_id = isset($_POST['review_id']) && is_numeric($_POST['review_id']) ? (int)$_POST['review_id'] : 0;
+        $product_id = isset($_POST['product_id']) && is_numeric($_POST['product_id']) ? (int)$_POST['product_id'] : 0;
 
-        if (!$review_id || !is_numeric($review_id) || !$product_id || !is_numeric($product_id)) {
+        if ($review_id <= 0 || $product_id <= 0) {
             http_response_code(400);
             echo "Invalid review ID or product ID.";
             exit;
         }
 
-        $csrf_token = $_POST['csrf_token'];
+        $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
         // Validate CSRF Token
         if (!Session::validateCsrfToken($csrf_token)) {
             BaseUI::showError("Invalid CSRF token.");

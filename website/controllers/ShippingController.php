@@ -20,8 +20,17 @@ class ShippingController {
         Session::start();
         $user_id = Session::get('user_id');
 
-        $data = json_decode(file_get_contents("php://input"), true);
-        if (!$user_id || !$data) {
+        $rawInput = file_get_contents('php://input');
+
+        if ($rawInput === false) {
+            http_response_code(400);
+            echo "Failed to read input.";
+            return;
+        }
+
+        $data = json_decode($rawInput, true);
+
+        if (!is_array($data) || !is_int($user_id) || $user_id <= 0) {
             http_response_code(400);
             echo json_encode(['error' => 'Missing user or invalid data']);
             return;
@@ -51,10 +60,18 @@ class ShippingController {
         Session::start();
         $user_id = Session::get('user_id');
 
-        $data = json_decode(file_get_contents("php://input"), true);
+        $rawInput = file_get_contents('php://input');
+
+        if ($rawInput === false) {
+            http_response_code(400);
+            echo "Failed to read input.";
+            return;
+        }
+
+        $data = json_decode($rawInput, true);
         $address_id = $data['address_id'] ?? null;
 
-        if (!$user_id || !$address_id) {
+        if (!is_int($user_id) || $user_id <= 0 || !is_int($address_id) || $address_id <= 0) {
             http_response_code(400);
             echo json_encode(['error' => 'Missing user or address ID']);
             return;
@@ -85,10 +102,18 @@ class ShippingController {
         Session::start();
         $user_id = Session::get('user_id');
 
-        $data = json_decode(file_get_contents("php://input"), true);
+        $rawInput = file_get_contents('php://input');
+
+        if ($rawInput === false) {
+            http_response_code(400);
+            echo "Failed to read input.";
+            return;
+        }
+
+        $data = json_decode($rawInput, true);
         $address_id = $data['address_id'] ?? null;
 
-        if (!$user_id || !$address_id) {
+        if (!is_int($user_id) || $user_id <= 0 || !is_int($address_id) || $address_id <= 0) {
             http_response_code(400);
             echo json_encode(['error' => 'Missing user or address ID']);
             return;

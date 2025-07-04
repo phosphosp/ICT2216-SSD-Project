@@ -104,7 +104,7 @@ class OrderController {
             $cartResult = $stmt->get_result();
 
             $cartItems = [];
-            $orderTotal = 0;
+            $orderTotal = 0.0;
             while ($row = $cartResult->fetch_assoc()) {
                 $cartItem = new CartItemEntity([
                     'product_id' => $row['product_id'],
@@ -113,7 +113,7 @@ class OrderController {
                     'product_quantity' => $row['product_quantity']
                 ]);
                 $cartItems[] = $cartItem;
-                $orderTotal += $cartItem->getProductPrice() * $cartItem->getProductQuantity();
+                $orderTotal += (float) $cartItem->getProductPrice() * (float) $cartItem->getProductQuantity();
             }
             $stmt->close();
 
@@ -340,7 +340,7 @@ class OrderController {
                         error_log("DEBUG: getOrderDetails - Order items query found " . $result_items->num_rows . " rows.");
                         while ($row = $result_items->fetch_assoc()) {
                             // --- NEW DEBUGGING FOR ORDER ITEMS ---
-                            error_log("DEBUG: getOrderDetails - Fetched order item row: " . json_encode($row));
+                            error_log("DEBUG: getOrderDetails - Fetched order item row: " . (json_encode($row) ?: ''));
                             // --- END NEW DEBUGGING ---
                             $orderItems[] = new OrderItemEntity($row);
                         }

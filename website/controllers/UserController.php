@@ -17,11 +17,12 @@ class UserController {
     }
 
     public function registerUser() {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $username = trim($_POST['user_name']);
-            $email = trim($_POST['email']);
-            $contactnumber = trim($_POST['contactnumber']);
-            $password = password_hash($_POST['password'], PASSWORD_DEFAULT);
+        if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+            $username = isset($_POST['user_name']) && is_string($_POST['user_name']) ? trim((string)$_POST['user_name']) : '';
+            $email = isset($_POST['email']) && is_string($_POST['email']) ? trim((string)$_POST['email']) : '';
+            $contactnumber = isset($_POST['contactnumber']) && is_string($_POST['contactnumber']) ? trim((string)$_POST['contactnumber']) : '';
+            $password_raw = isset($_POST['password']) && is_string($_POST['password']) ? (string)$_POST['password'] : '';
+            $password = password_hash($password_raw, PASSWORD_DEFAULT);
 
             $stmt = $this->conn->prepare("INSERT INTO user_table (user_name, email, password, contact_number) VALUES (?, ?, ?, ?)");
             $stmt->bind_param("ssss", $username, $email, $password, $contactnumber);
@@ -39,9 +40,9 @@ class UserController {
     }
 
     public function loginUser() {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $username = trim($_POST['user_name']);
-            $password = $_POST['password'];
+        if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+            $username = isset($_POST['user_name']) && is_string($_POST['user_name']) ? trim((string)$_POST['user_name']) : '';
+            $password = isset($_POST['password']) && is_string($_POST['password']) ? (string)$_POST['password'] : '';
 
             $stmt = $this->conn->prepare("SELECT user_id, user_name, password, profile_pic FROM user_table WHERE user_name = ?");
             $stmt->bind_param("s", $username);
@@ -59,13 +60,13 @@ class UserController {
                     // refresh the session cookie's lifetime
                     $params = session_get_cookie_params();
                     setcookie(
-                        session_name(),
-                        session_id(),
+                        session_name() ?: 'PHPSESSID',
+                        session_id() ?: '',
                         time() + 86400, // 1 day expiry
-                        $params["path"],
-                        $params["domain"],
-                        $params["secure"],
-                        $params["httponly"]
+                        $params['path'] ?? '/',
+                        $params['domain'] ?? '',
+                        $params['secure'] ?? false,
+                        $params['httponly'] ?? true
                     );
 
                     Session::set('logged_in', true);
@@ -97,12 +98,13 @@ class UserController {
         }
         $user_id = Session::get('user_id');
 
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $new_username = trim($_POST['username']);
-            $new_email = trim($_POST['email']);
-            $new_contact = trim($_POST['contactnumber']);
+        if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+            $new_username = isset($_POST['user_name']) && is_string($_POST['user_name']) ? trim((string)$_POST['user_name']) : '';
+            $new_email = isset($_POST['email']) && is_string($_POST['email']) ? trim((string)$_POST['email']) : '';
+            $new_contact = isset($_POST['contactnumber']) && is_string($_POST['contactnumber']) ? trim((string)$_POST['contactnumber']) : '';
+
             $profile_pic_path = null;
-            $csrf_token = $_POST['csrf_token'];
+            $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
             // Validate CSRF Token
             if (!Session::validateCsrfToken($csrf_token)) {
                 BaseUI::showError("Invalid CSRF token.");
@@ -175,7 +177,13 @@ class UserController {
         }
 
         // Decrypt each card number
-        $key = sodium_hex2bin(getenv('SECRET_KEY'));
+        $secretKey = getenv('SECRET_KEY');
+        if ($secretKey === false) {
+            http_response_code(500);
+            echo "Encryption key is missing.";
+            return;
+        }
+        $key = sodium_hex2bin($secretKey);
         foreach ($paymentEntities as $entity) {
             $encrypted = base64_decode($entity->getCardNumber());
             $nonce = substr($encrypted, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
@@ -194,13 +202,13 @@ class UserController {
         Session::start();
 
         // Only allow POST
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] !== 'POST') {
             BaseUI::showError("Method Not Allowed", 405);
             return;
         }
-        $user_id = (int)($_POST['user_id'] ?? 0);
-        $input_password = $_POST['password'] ?? '';
-        $csrf_token = $_POST['csrf_token'];
+        $user_id = isset($_POST['user_id']) && is_numeric($_POST['user_id']) ? (int)$_POST['user_id'] : 0;
+        $input_password = isset($_POST['password']) && is_string($_POST['password']) ? (string)$_POST['password'] : '';
+        $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
 
         // Ensure user is logged in and matches session
         if (!Session::get('user_id') || $user_id !== Session::get('user_id')) {
@@ -251,21 +259,21 @@ class UserController {
         Session::start();
         header('Content-Type: application/json');
 
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] !== 'POST') {
             http_response_code(405);
             echo json_encode(["success" => false, "message" => "Method Not Allowed"]);
             exit;
         }
 
-        $rawInput = file_get_contents("php://input");
-        $input = json_decode($rawInput, true);
+        $rawInput = file_get_contents("php://input") ?: '';
+        $input = json_decode($rawInput, true) ?? [];
 
         // Extract fields
         $user_id = (int)($input['user_id'] ?? 0);
         $current_password = trim($input['current_password'] ?? '');
         $new_password = trim($input['new_password'] ?? '');
         $confirm_new_password = trim($input['confirm_new_password'] ?? '');
-        $csrf_token = $input['csrf_token'] ?? null;
+        $csrf_token = isset($input['csrf_token']) && is_string($input['csrf_token']) ? $input['csrf_token'] : null;
 
         // Validate CSRF Token
         if (!Session::validateCsrfToken($csrf_token)) {

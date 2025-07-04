@@ -41,13 +41,13 @@ class Session {
             if (ini_get("session.use_cookies")) {
                 $params = session_get_cookie_params();
                 setcookie(
-                    session_name(), // session name
+                    session_name() ?: 'PHPSESSID', // session name
                     '', // cookie value
                     time() - 3600, // expire 1 hour in the past to force deletion
-                    $params["path"],
-                    $params["domain"], 
-                    $params["secure"], 
-                    $params["httponly"]
+                    $params['path'] ?? '/',
+                    $params['domain'] ?? '',
+                    $params['secure'] ?? false,
+                    $params['httponly'] ?? true
                 );
             }
 
