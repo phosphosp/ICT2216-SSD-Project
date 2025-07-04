@@ -50,7 +50,7 @@ CREATE TABLE `credit_card_table` (
   `user_id` int NOT NULL,
   `card_type` varchar(255) DEFAULT NULL,
   `card_name` varchar(255) DEFAULT NULL,
-  `card_number` varchar(16) DEFAULT NULL,
+  `card_number` varchar(255) DEFAULT NULL,
   `card_expiry` varchar(5) DEFAULT NULL,
   PRIMARY KEY (`card_id`),
   KEY `credit_card_table_ibfk_1_idx` (`user_id`),

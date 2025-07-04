@@ -88,11 +88,17 @@ class PaymentController {
 
         $conn = DB::getConnection();
 
+        // Encrypt card number
+        $key = sodium_hex2bin(getenv('SECRET_KEY'));
+        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        $ciphertext = sodium_crypto_secretbox($card_number, $nonce, $key);
+        $encrypted_card_number = base64_encode($nonce . $ciphertext);
+
         $stmt = $conn->prepare("
             INSERT INTO credit_card_table (user_id, card_type, card_name, card_number, card_expiry)
             VALUES (?, ?, ?, ?, ?)
         ");
-        $stmt->bind_param("issss", $user_id, $card_type, $card_name, $card_number, $card_expiry);
+        $stmt->bind_param("issss", $user_id, $card_type, $card_name, $encrypted_card_number, $card_expiry);
 
         if ($stmt->execute()) {
             http_response_code(201);
@@ -206,9 +212,15 @@ class PaymentController {
             return;
         }
 
+        // Encrypt card number
+        $key = sodium_hex2bin(getenv('SECRET_KEY'));
+        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        $ciphertext = sodium_crypto_secretbox($card_number, $nonce, $key);
+        $encrypted_card_number = base64_encode($nonce . $ciphertext);
+
         // Update card
         $stmt = $conn->prepare("UPDATE credit_card_table SET card_name = ?, card_number = ?, card_expiry = ?, card_type = ? WHERE card_id = ?");
-        $stmt->bind_param("ssssi", $card_name, $card_number, $card_expiry, $card_type, $card_id);
+        $stmt->bind_param("ssssi", $card_name, $encrypted_card_number, $card_expiry, $card_type, $card_id);
         if ($stmt->execute()) {
             http_response_code(200);
             echo "Payment method updated.";

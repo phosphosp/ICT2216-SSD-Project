@@ -229,7 +229,6 @@ use Alimama\Models\Session;
             // Get data-* values
             const id = button.getAttribute('data-id');
             const name = button.getAttribute('data-name');
-            const number = button.getAttribute('data-number');
             const expiry = button.getAttribute('data-expiry');
             const [month, year] = expiry.split('/');
             const type = button.getAttribute('data-type');
@@ -237,7 +236,6 @@ use Alimama\Models\Session;
             // Populate modal inputs
             document.getElementById('edit_card_id').value = id;
             document.getElementById('edit_card_name').value = name;
-            document.getElementById('edit_card_number').value = number;
             document.getElementById('edit_card_expiry_month').value = month;
             document.getElementById('edit_card_expiry_year').value = year;
             document.getElementById('edit_card_type').value = type;

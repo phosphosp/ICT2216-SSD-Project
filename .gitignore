@@ -16,3 +16,4 @@ website/assets/profilepic
 website/assets/productpic
 # ignore sonarqube reports
 .scannerwork/
+nginx/default.conf

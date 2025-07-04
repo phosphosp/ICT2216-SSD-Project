@@ -168,9 +168,23 @@ class UserController {
         $stmt->bind_param("i", $user_id);
         $stmt->execute();
         $result = $stmt->get_result();
+
         $paymentEntities = [];
         while ($row = $result->fetch_assoc()) {
             $paymentEntities[] = new PaymentEntity($row);
+        }
+
+        // Decrypt each card number
+        $key = sodium_hex2bin(getenv('SECRET_KEY'));
+        foreach ($paymentEntities as $entity) {
+            $encrypted = base64_decode($entity->getCardNumber());
+            $nonce = substr($encrypted, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+            $ciphertext = substr($encrypted, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+            $decrypted = sodium_crypto_secretbox_open($ciphertext, $nonce, $key);
+            if ($decrypted === false) {
+                continue;
+            }
+            $entity->setCardNumber($decrypted); // Replace encrypted number with plain
         }
         // Use UserPageUI to display the view
         UserPageUI::displayUserInfo($user, $shippingEntities, $paymentEntities);
