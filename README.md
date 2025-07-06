@@ -171,3 +171,23 @@ TBA
       * Replace `<your-sonarqube-token>` with the token you generated from your SonarQube account.
 
       > 📌 This setup excludes third-party files: vendor/, node_modules/, and Bootstrap JS/CSS assets. The scan results will be available in your local SonarQube dashboard.
+
+6. **Running PHPUnit Tests:**
+
+   #### Execute PHPUnit inside the PHP Docker container:
+   * Open a new terminal from the project root directory and run:
+
+      ```bash
+      docker-compose exec php bash
+      ```
+
+   * This will start an interactive bash session inside the PHP container.
+
+   #### Run PHPUnit:
+   * Inside the container terminal, run:
+
+      ```bash
+      ./vendor/bin/phpunit
+      ```
+
+   * PHPUnit will execute the tests according to your configuration (e.g., `phpunit.xml`).
