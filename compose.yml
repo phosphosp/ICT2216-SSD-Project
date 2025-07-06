@@ -13,7 +13,7 @@ services:
     build:
       context: . # build PHP container using Dockerfile in current directory
     environment:
-      - SECRET_KEY=${SECRET_KEY}
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
     volumes:
       - ./website:/var/www/html # mount source code into PHP container
       - ./.env:/var/www/.env # mount project-level .env file securely (outside web root)

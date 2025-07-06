@@ -7,6 +7,11 @@ use Alimama\Models\UserEntity;
 use Alimama\Models\PaymentEntity;
 use Alimama\Boundary\UserPageUI;
 use Alimama\Boundary\BaseUI;
+use Stripe\Stripe;
+use Stripe\Customer;
+use Stripe\SetupIntent;
+use Stripe\PaymentIntent;
+use Stripe\PaymentMethod;
 
 class UserController {
     private $conn;
@@ -24,8 +29,14 @@ class UserController {
             $password_raw = isset($_POST['password']) && is_string($_POST['password']) ? (string)$_POST['password'] : '';
             $password = password_hash($password_raw, PASSWORD_DEFAULT);
 
-            $stmt = $this->conn->prepare("INSERT INTO user_table (user_name, email, password, contact_number) VALUES (?, ?, ?, ?)");
-            $stmt->bind_param("ssss", $username, $email, $password, $contactnumber);
+            // Create Stripe Customer ID
+            Stripe::setApiKey(getenv('STRIPE_SECRET_KEY'));
+            $customer = Customer::create([
+                'email' => $email
+            ]);
+
+            $stmt = $this->conn->prepare("INSERT INTO user_table (user_name, email, password, contact_number, stripe_id) VALUES (?, ?, ?, ?, ?)");
+            $stmt->bind_param("sssss", $username, $email, $password, $contactnumber, $customer->id);
 
             if ($stmt->execute()) {
                 BaseUI::redirectTo('/login');
@@ -165,37 +176,43 @@ class UserController {
         while ($row = $result->fetch_assoc()) {
             $shippingEntities[] = new ShippingEntity($row);
         }
-        // Fetch card info for user
-        $stmt = $this->conn->prepare("SELECT * FROM credit_card_table WHERE user_id = ?");
+        // Fetch stripe info for user
+        Stripe::setApiKey(getenv('STRIPE_SECRET_KEY'));
+        $conn = DB::getConnection();
+        $stmt = $conn->prepare("SELECT stripe_id FROM user_table WHERE user_id = ?");
+        $stmt->bind_param("i", $user_id);
+        $stmt->execute();
+        $stmt->bind_result($stripeCustomerId);
+        $stmt->fetch();
+        $stmt->close();
+        $setupIntent = SetupIntent::create([
+            'customer' => $stripeCustomerId,
+        ]);
+        $clientSecret = $setupIntent->client_secret;
+        $customerId = $stripeCustomerId;
+
+        // Fetch card info
+        Stripe::setApiKey(getenv('STRIPE_SECRET_KEY'));
+        $stmt = $conn->prepare("SELECT card_id, card_name, card_type, card_number, card_expiry FROM credit_card_table WHERE user_id = ?");
         $stmt->bind_param("i", $user_id);
         $stmt->execute();
         $result = $stmt->get_result();
-
         $paymentEntities = [];
         while ($row = $result->fetch_assoc()) {
+            try {
+                $paymentMethod = PaymentMethod::retrieve($row['card_number']); // this is the payment_method_id
+                $last4 = $paymentMethod->card->last4;
+                $row['card_number'] = '**** **** **** ' . $last4;
+            } catch (\Stripe\Exception\ApiErrorException $e) {
+                $row['card_number'] = '**** **** **** ????'; // fallback if Stripe call fails
+            }
+
             $paymentEntities[] = new PaymentEntity($row);
         }
-
-        // Decrypt each card number
-        $secretKey = getenv('SECRET_KEY');
-        if ($secretKey === false) {
-            http_response_code(500);
-            echo "Encryption key is missing.";
-            return;
-        }
-        $key = sodium_hex2bin($secretKey);
-        foreach ($paymentEntities as $entity) {
-            $encrypted = base64_decode($entity->getCardNumber());
-            $nonce = substr($encrypted, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-            $ciphertext = substr($encrypted, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-            $decrypted = sodium_crypto_secretbox_open($ciphertext, $nonce, $key);
-            if ($decrypted === false) {
-                continue;
-            }
-            $entity->setCardNumber($decrypted); // Replace encrypted number with plain
-        }
+        $stmt->close();
+        
         // Use UserPageUI to display the view
-        UserPageUI::displayUserInfo($user, $shippingEntities, $paymentEntities);
+        UserPageUI::displayUserInfo($user, $shippingEntities, $clientSecret, $customerId, $paymentEntities);
     }
 
     public function deleteUser() {

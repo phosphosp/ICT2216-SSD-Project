@@ -9,8 +9,10 @@ use Alimama\Models\Session;
     <link rel="stylesheet" type="text/css" href="assets/css/alimama.css">
     <script src="assets/js/bootstrap.bundle.min.js"></script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://js.stripe.com/v3/"></script>
     <title>Alimama</title>
     <script>
+    const stripe = Stripe('pk_test_51RhkkmQLo16kaLkig4A9pu0o0xFOvuRTLWHVLvVY1p3WsHE5X9A93yCOBbn77knjFQXs7MYRIPj3DIoKR8EWyFJY00OKLBV9YZ');
     // Fetch functions
     function submitEditAddress(event) {
         event.preventDefault();
@@ -82,63 +84,122 @@ use Alimama\Models\Session;
             }
         });
     }
-    function submitAddPayment(event) {
+    function submitAddPayment(event, cardElement) {
         event.preventDefault();
-        const data = {
-            card_number: document.getElementById('card_number').value,
-            card_expiry: document.getElementById('expiry_month').value + '/' + document.getElementById('expiry_year').value,
-            card_type: document.getElementById('card_type').value,
-            card_name: document.getElementById('card_name').value,
-            csrf_token: document.getElementById('apayment_csrf_token').value
-        };
 
-        fetch('/payment', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data)
-        }).then(res => {
-            if (res.ok) location.reload();
-            else alert('Failed to add payment method.');
+        const cardholderName = document.getElementById('cardholder_name').value;
+        const csrf_token = document.getElementById('apayment_csrf_token').value;
+
+        if (!cardholderName) {
+            alert("Cardholder name is required.");
+            return;
+        }
+
+        const clientSecret = "<?= htmlspecialchars($clientSecret) ?>";
+        const customerId = "<?= htmlspecialchars($customerId) ?>";
+
+        // Confirm card setup with Stripe
+        stripe.confirmCardSetup(clientSecret, {
+            payment_method: {
+                card: cardElement,
+                billing_details: { name: cardholderName }
+            }
+        }).then(function(result) {
+            if (result.error) {
+                alert("Failed to save payment method: "+result.error.code);
+                location.reload();
+                return;
+            }
+            const paymentMethodId = result.setupIntent.payment_method;
+            // POST to backend
+            fetch('/payment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    stripe_payment_method_id: paymentMethodId,
+                    stripe_customer_id: customerId,
+                    csrf_token: csrf_token
+                })
+            }).then(async (saveRes) => {
+                if (saveRes.ok) {
+                    location.reload();
+                } else {
+                    const msg = await saveRes.text();
+                    alert("Failed to save payment method");
+                }
+            });
         });
     }
-    function submitEditPayment(event) {
+    async function submitEditPayment(event, editCardElement) {
         event.preventDefault();
 
-        const payload = {
-            card_id: document.getElementById('edit_card_id').value,
-            card_name: document.getElementById('edit_card_name').value,
-            card_number: document.getElementById('edit_card_number').value,
-            card_expiry: document.getElementById('edit_card_expiry_month').value + '/' + document.getElementById('edit_card_expiry_year').value,
-            card_type: document.getElementById('edit_card_type').value,
-            csrf_token: document.getElementById('epayment_csrf_token').value
-        };
+        const csrfToken = document.getElementById('epayment_csrf_token').value;
+        const existingCardId = document.getElementById('edit_card_id').value;
+        const cardholderName = document.getElementById('edit_card_name').value;
 
-        fetch('/payment', {
+        const clientSecret = "<?= htmlspecialchars($clientSecret) ?>";
+        const customerId = "<?= htmlspecialchars($customerId) ?>";
+
+        const result = await stripe.confirmCardSetup(clientSecret, {
+            payment_method: {
+                card: editCardElement,
+                billing_details: { name: cardholderName }
+            }
+        });
+
+        if (result.error) {
+            alert("Failed to save payment method: "+result.error.code);
+            location.reload();
+            return;
+        }
+
+        const newPaymentMethodId = result.setupIntent.payment_method;
+
+        const res = await fetch('/payment', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        }).then(res => {
-            if (res.ok) {location.reload()}
-            else res.text().then(text => alert('Failed: ' + text));
+            body: JSON.stringify({
+                card_id: existingCardId,
+                stripe_payment_method_id: newPaymentMethodId,
+                stripe_customer_id: customerId,
+                csrf_token: csrfToken
+            })
         });
+
+        if (res.ok) {
+            location.reload();
+        } else {
+            const msg = await res.text();
+            alert("Failed to update card");
+        }
     }
     function submitDeletePayment(event) {
         event.preventDefault();
+
         const cardId = document.getElementById('delete_card_id').value;
-        const csrf_token = document.getElementById('dpayment_csrf_token').value
+        const csrfToken = document.getElementById('dpayment_csrf_token').value;
 
         fetch('/payment', {
             method: 'DELETE',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ card_id: cardId, csrf_token: csrf_token })
-        }).then(res => {
+            body: JSON.stringify({
+                card_id: cardId,
+                csrf_token: csrfToken
+            })
+        })
+        .then(async (res) => {
             if (res.ok) {
-            location.reload();
+                location.reload();
             } else {
-            res.text().then(msg => alert('Failed to delete card: ' + msg));
+                const msg = await res.text();
+                alert('Failed to delete card');
             }
+        })
+        .catch((err) => {
+            alert('Unexpected error: ' + err.message);
         });
     }
+
     function submitChangePassword(event) {
         event.preventDefault();
 
@@ -158,7 +219,6 @@ use Alimama\Models\Session;
             const contentType = res.headers.get('content-type') || '';
             if (!contentType.includes('application/json')) {
                 const text = await res.text();
-                console.error("Non-JSON response:", text); // 🔍 Show raw output
                 throw new Error("Expected JSON, got something else.");
             }
             return res.json();
@@ -173,49 +233,8 @@ use Alimama\Models\Session;
         })
         .catch(err => {
             alert("Unexpected error. Please try again.");
-            console.error("Fetch error:", err);
         });
     }
-    // Helpers
-    function detectCardType(number, type_id, img_id) {
-        const cleaned = number.replace(/\D/g, '');
-        const typeField = document.getElementById(type_id);
-        const logoImg = document.getElementById(img_id);
-
-        let type = '';
-        let logo = '';
-
-        if (/^4\d{0,15}/.test(cleaned)) {
-            type = 'Visa';
-            logo = 'assets/card-logos/visa.png';
-        } else if (/^5[1-5]\d{0,14}/.test(cleaned)) {
-            type = 'MasterCard';
-            logo = 'assets/card-logos/mastercard.png';
-        } else if (/^3[47]\d{0,13}/.test(cleaned)) {
-            type = 'American Express';
-            logo = 'assets/card-logos/amex.png';
-        } else if (/^6(?:011|5\d{2})\d{0,12}/.test(cleaned)) {
-            type = 'Discover';
-            logo = 'assets/card-logos/discover.png';
-        } else if (cleaned.length >= 12) {
-            type = '';
-            logo = 'assets/card-logos/invalid.png';
-        } else {
-            type = '';
-            logo = '';
-        }
-
-        typeField.value = type;
-
-        if (logo) {
-            logoImg.src = logo;
-            logoImg.style.display = 'inline';
-        } else {
-            logoImg.src = '';
-            logoImg.style.display = 'none';
-        }
-    }
-
     // Event listener for populating modal inputs
     document.addEventListener('DOMContentLoaded', function () {
         const editModal = document.getElementById('editPaymentModal');
@@ -229,16 +248,10 @@ use Alimama\Models\Session;
             // Get data-* values
             const id = button.getAttribute('data-id');
             const name = button.getAttribute('data-name');
-            const expiry = button.getAttribute('data-expiry');
-            const [month, year] = expiry.split('/');
-            const type = button.getAttribute('data-type');
 
             // Populate modal inputs
             document.getElementById('edit_card_id').value = id;
             document.getElementById('edit_card_name').value = name;
-            document.getElementById('edit_card_expiry_month').value = month;
-            document.getElementById('edit_card_expiry_year').value = year;
-            document.getElementById('edit_card_type').value = type;
             });
         }
 
@@ -268,84 +281,32 @@ use Alimama\Models\Session;
             if (focused) focused.blur();
         });
 
-        // Card number allow only digits
-        const cardNumberInputs = [
-            document.getElementById('card_number'),
-            document.getElementById('edit_card_number')
-        ];
-        cardNumberInputs.forEach(input => {
-            if (input) {
-                input.addEventListener('input', function () {
-                    this.value = this.value.replace(/\D/g, ''); // Digits only
-                });
+        // Mount stripe elements for add payment
+        const elements = stripe.elements();
+        const cardElement = elements.create('card');
+        cardElement.mount('#card-element');
+        cardElement.on('change', function(event) {
+            const displayError = document.getElementById('card-errors');
+            if (event.error) {
+                displayError.textContent = event.error.message;
+            } else {
+                displayError.textContent = '';
             }
         });
-
-        // Expiry allow only digits and at most one slash
-        const expiryInputs = [
-            document.getElementById('expiry'),
-            document.getElementById('edit_card_expiry')
-        ];
-        expiryInputs.forEach(input => {
-            if (input) {
-                input.addEventListener('input', function () {
-                    // Keep only digits and slash
-                    this.value = this.value.replace(/[^0-9\/]/g, '');
-                    // Prevent more than one slash
-                    if ((this.value.match(/\//g) || []).length > 1) {
-                        this.value = this.value.replace(/\/$/, '');
-                    }
-                });
-            }
+        // Attach submit handler
+        const form = document.getElementById('add-payment-form');
+            form.addEventListener('submit', (event) => submitAddPayment(event, cardElement));
+        // Mount stripe elements for edit payment
+        const editElements = stripe.elements();
+        const editCardElement = editElements.create('card');
+        editCardElement.mount('#edit-card-element');
+        editCardElement.on('change', function(event) {
+            const displayError = document.getElementById('edit-card-errors');
+            displayError.textContent = event.error ? event.error.message : '';
         });
-
-        // CVV inputs allow only digits
-        const cvvInputs = [
-            document.getElementById('cvv'),
-            document.getElementById('edit_cvv')
-        ];
-        cvvInputs.forEach(input => {
-            if (input) {
-                input.addEventListener('input', function () {
-                    this.value = this.value.replace(/\D/g, '');
-                });
-            }
-        });
-
-        // Expiry month automatically move focus to expiry year
-        const expiryMonth = document.getElementById('expiry_month');
-        const expiryYear = document.getElementById('expiry_year');
-
-        if (expiryMonth && expiryYear) {
-            expiryMonth.addEventListener('input', function () {
-                if (this.value.length === 2) {
-                    expiryYear.focus();
-                }
-            });
-        }
-
-        const editExpiryMonth = document.getElementById('edit_card_expiry_month');
-        const editExpiryYear = document.getElementById('edit_card_expiry_year');
-
-        if (editExpiryMonth && editExpiryYear) {
-            editExpiryMonth.addEventListener('input', function () {
-                if (this.value.length === 2) {
-                    editExpiryYear.focus();
-                }
-            });
-        }
-
-        // Postal code only allows 6-digit numericals
-        const postalInputs = [
-            document.getElementById('postal_code'),
-            document.getElementById('edit_postal_code')
-        ];
-        postalInputs.forEach(input => {
-            if (input) {
-                input.addEventListener('input', function () {
-                    this.value = this.value.replace(/\D/g, '').slice(0, 6); // digits only, max 6
-                });
-            }
+        // Bind the submit handler
+        document.getElementById('edit-payment-form').addEventListener('submit', (e) => {
+            submitEditPayment(e, editCardElement);
         });
     });
     </script>

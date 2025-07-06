@@ -4,6 +4,9 @@ namespace Alimama\Controllers;
 use Alimama\Models\DB;
 use Alimama\Models\Session;
 use Alimama\Boundary\BaseUI;
+use Stripe\Stripe;
+use Stripe\PaymentMethod;
+use Stripe\Exception;
 
 class PaymentController {
     public function addPayment() {
@@ -19,7 +22,6 @@ class PaymentController {
 
         // Parse JSON input
         $rawInput = file_get_contents('php://input');
-
         if ($rawInput === false) {
             http_response_code(400);
             echo "Failed to read input.";
@@ -33,7 +35,7 @@ class PaymentController {
             return;
         }
 
-        $required = ['card_number', 'card_expiry', 'card_type'];
+        $required = ['stripe_payment_method_id', 'stripe_customer_id'];
         foreach ($required as $field) {
             if (empty($data[$field])) {
                 http_response_code(400);
@@ -42,109 +44,70 @@ class PaymentController {
             }
         }
 
-        $card_number = isset($data['card_number']) ? preg_replace('/\D/', '', (string) $data['card_number']) : ''; // digits only
-        $card_expiry = trim((string)($data['card_expiry'] ?? ''));
-        $card_type = trim((string)($data['card_type'] ?? ''));
-        $card_name = trim((string)($data['card_name'] ?? ''));
-        $csrf_token = isset($data['csrf_token']) && is_string($data['csrf_token']) ? $data['csrf_token'] : null;
+        $paymentMethodId = trim($data['stripe_payment_method_id']);
+        $stripeCustomerId = trim($data['stripe_customer_id']);
+        $csrf_token = $data['csrf_token'] ?? '';
 
-        if ($card_number === null || $card_number === '') {
-            http_response_code(400);
-            echo "Card number is missing or invalid.";
-            return;
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
         }
 
-        // Validate CSRF Token
-            if (!Session::validateCsrfToken($csrf_token)) {
-                BaseUI::showError("Invalid CSRF token.");
-                exit;
+        // Initialize Stripe
+        Stripe::setApiKey(getenv('STRIPE_SECRET_KEY'));
+
+        try {
+            // Fetch PaymentMethod details from Stripe
+            $paymentMethod = PaymentMethod::retrieve($paymentMethodId);
+
+            if ($paymentMethod->customer !== $stripeCustomerId) {
+                http_response_code(403);
+                echo "Stripe customer ID mismatch.";
+                return;
             }
 
-        // Validate format
-        if (!preg_match('/^\d{15,16}$/', $card_number)) {
-            http_response_code(400);
-            echo "Invalid card number format.";
-            return;
-        }
-        if (!preg_match('/^\d{2}\/\d{2}$/', $card_expiry)) {
-            http_response_code(400);
-            echo "Invalid expiry format. Use MM/YY.";
-            return;
-        }
+            $card = $paymentMethod->card;
+            $cardType = ucfirst($card->brand); // Visa, Mastercard, etc.
+            $cardExp = sprintf('%02d/%02d', $card->exp_month, $card->exp_year % 100); // MM/YY
+            $cardName = $paymentMethod->billing_details->name ?? '';
 
-        // Validate card name
-        if (!preg_match('/^[a-zA-Z\s]+$/', $card_name)) {
-            http_response_code(400);
-            echo "Invalid card name. Only letters and spaces are allowed.";
-            return;
-        }
+            if (empty($cardName) || !preg_match('/^[a-zA-Z\s]+$/', $cardName)) {
+                http_response_code(400);
+                echo "Cardholder name is required and must be alphabetic.";
+                return;
+            }
 
-        // Validate card number against card type
-        if (
-            ($card_type === 'Visa' && !preg_match('/^4[0-9]{12}(?:[0-9]{3})?$/', $card_number)) ||
-            ($card_type === 'MasterCard' && !preg_match('/^5[1-5][0-9]{14}$/', $card_number)) ||
-            ($card_type === 'American Express' && !preg_match('/^3[47][0-9]{13}$/', $card_number)) ||
-            ($card_type === 'Discover' && !preg_match('/^6(?:011|5[0-9]{2})[0-9]{12}$/', $card_number))
-        ) {
-            http_response_code(400);
-            echo "Card number does not match selected card type.";
-            return;
-        }
+            // Store to DB
+            $conn = DB::getConnection();
+            $stmt = $conn->prepare("
+                INSERT INTO credit_card_table (user_id, card_type, card_name, card_number, card_expiry)
+                VALUES (?, ?, ?, ?, ?)
+            ");
 
-        // Check if card is expired
-        if (strpos($card_expiry, '/') === false) {
-            http_response_code(400);
-            echo "Invalid expiry format. Use MM/YY.";
-            return;
-        }
-        list($month, $year) = explode('/', $card_expiry);
-        $currentYear = (int) date('y'); // last two digits
-        $currentMonth = (int) date('m');
+            $stmt->bind_param(
+                "issss",
+                $user_id,
+                $cardType,
+                $cardName,
+                $paymentMethodId,  // Stored in "card_number" field
+                $cardExp
+            );
 
-        $expMonth = (int) $month;
-        $expYear = (int) $year;
+            if ($stmt->execute()) {
+                http_response_code(201);
+                echo "Payment method saved via Stripe.";
+            } else {
+                http_response_code(500);
+                echo "Failed to save payment method.";
+            }
 
-        if ($expYear < $currentYear || ($expYear === $currentYear && $expMonth < $currentMonth)) {
-            http_response_code(400);
-            echo "Card is expired.";
-            return;
-        }
-
-        $conn = DB::getConnection();
-
-        // Encrypt card number
-        $secretKey = getenv('SECRET_KEY');
-        if ($secretKey === false) {
+        } catch (Exception\ApiErrorException $e) {
             http_response_code(500);
-            echo "Encryption key is missing.";
+            echo "Stripe error: " . $e->getMessage();
             return;
-        }
-        $key = sodium_hex2bin($secretKey);
-
-        if ($card_number === null || $card_number === '') {
-            http_response_code(400);
-            echo "Card number is required for encryption.";
-            return;
-        }
-
-        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-        $ciphertext = sodium_crypto_secretbox($card_number, $nonce, $key);
-        $encrypted_card_number = base64_encode($nonce . $ciphertext);
-
-        $stmt = $conn->prepare("
-            INSERT INTO credit_card_table (user_id, card_type, card_name, card_number, card_expiry)
-            VALUES (?, ?, ?, ?, ?)
-        ");
-        $stmt->bind_param("issss", $user_id, $card_type, $card_name, $encrypted_card_number, $card_expiry);
-
-        if ($stmt->execute()) {
-            http_response_code(201);
-            echo "Payment method added.";
-        } else {
-            http_response_code(500);
-            echo "Failed to save payment method.";
         }
     }
+
 
     public function updatePayment() {
         Session::start();
@@ -157,141 +120,91 @@ class PaymentController {
 
         $user_id = Session::get('user_id');
 
-        // Read JSON input from PUT request
         $rawInput = file_get_contents('php://input');
-
-        if ($rawInput === false) {
+        if (!$rawInput) {
             http_response_code(400);
-            echo "Failed to read input.";
+            echo "Missing request body.";
             return;
         }
 
         $data = json_decode($rawInput, true);
         if (!is_array($data)) {
             http_response_code(400);
-            echo "Invalid JSON input.";
+            echo "Invalid JSON.";
             return;
         }
 
-        if (!$data) {
+        $card_id = (int)($data['card_id'] ?? 0);
+        $paymentMethodId = $data['stripe_payment_method_id'] ?? '';
+        $customerId = $data['stripe_customer_id'] ?? '';
+        $csrf_token = $data['csrf_token'] ?? '';
+
+        if (!$card_id || !$paymentMethodId || !$customerId || !$csrf_token) {
             http_response_code(400);
-            echo "Invalid JSON input.";
+            echo "Missing required fields.";
             return;
         }
 
-        $card_id = (int) ($data['card_id'] ?? 0);
-        $card_number = isset($data['card_number']) ? preg_replace('/\D/', '', (string) $data['card_number']) : '';
-        $card_expiry = trim((string)($data['card_expiry'] ?? ''));
-        $card_type = trim((string)($data['card_type'] ?? ''));
-        $card_name = trim((string)($data['card_name'] ?? ''));
-        $csrf_token = isset($data['csrf_token']) && is_string($data['csrf_token']) ? $data['csrf_token'] : null;
-
-        // Validate CSRF Token
         if (!Session::validateCsrfToken($csrf_token)) {
             BaseUI::showError("Invalid CSRF token.");
             exit;
         }
 
-        // Validate required fields
-        if (!$card_id || !$card_name || !$card_number || !$card_expiry || !$card_type) {
-            http_response_code(400);
-            echo "All fields are required.";
-            return;
-        }
-
-        // Validate card name
-        if (!preg_match('/^[a-zA-Z\s]+$/', $card_name)) {
-            http_response_code(400);
-            echo "Invalid card name. Only letters and spaces are allowed.";
-            return;
-        }
-
-        // Validate card number and card expiry format
-        if (!preg_match('/^\d{15,16}$/', $card_number)) {
-            http_response_code(400);
-            echo "Invalid card number format.";
-            return;
-        }
-        if (!preg_match('/^\d{2}\/\d{2}$/', $card_expiry)) {
-            http_response_code(400);
-            echo "Invalid expiry format. Use MM/YY.";
-            return;
-        }
-
-        // Check if card is expired
-        if (strpos($card_expiry, '/') === false) {
-            http_response_code(400);
-            echo "Invalid expiry format. Use MM/YY.";
-            return;
-        }
-        list($month, $year) = explode('/', $card_expiry);
-        $currentYear = (int) date('y'); // last two digits
-        $currentMonth = (int) date('m');
-
-        $expMonth = (int) $month;
-        $expYear = (int) $year;
-
-        if ($expYear < $currentYear || ($expYear === $currentYear && $expMonth < $currentMonth)) {
-            http_response_code(400);
-            echo "Card is expired.";
-            return;
-        }
-
-        // Validate card number matches type
-        if (
-            ($card_type === 'Visa' && !preg_match('/^4[0-9]{12}(?:[0-9]{3})?$/', $card_number)) ||
-            ($card_type === 'MasterCard' && !preg_match('/^5[1-5][0-9]{14}$/', $card_number)) ||
-            ($card_type === 'American Express' && !preg_match('/^3[47][0-9]{13}$/', $card_number)) ||
-            ($card_type === 'Discover' && !preg_match('/^6(?:011|5[0-9]{2})[0-9]{12}$/', $card_number))
-        ) {
-            http_response_code(400);
-            echo "Card number does not match selected card type.";
-            return;
-        }
-
-        // Validate ownership
         $conn = DB::getConnection();
+
+        // Ensure the card belongs to this user
         $stmt = $conn->prepare("SELECT user_id FROM credit_card_table WHERE card_id = ?");
         $stmt->bind_param("i", $card_id);
         $stmt->execute();
-        $owner_id = null;
         $stmt->bind_result($owner_id);
-        if (!$stmt->fetch()) {
-            http_response_code(404);
-            echo "Card not found.";
-            return;
-        }
-        $stmt->close();
-
-        if ((int)$owner_id !== (int)$user_id) {
+        if (!$stmt->fetch() || (int)$owner_id !== (int)$user_id) {
             http_response_code(403);
-            echo "You do not own this card.";
+            echo "Unauthorized card access.";
             return;
-        }
-
-        // Encrypt card number
-        $secretKey = getenv('SECRET_KEY');
-        if ($secretKey === false) {
-            http_response_code(500);
-            echo "Encryption key is missing.";
-            return;
-        }
-        $key = sodium_hex2bin($secretKey);
-        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-        $ciphertext = sodium_crypto_secretbox($card_number, $nonce, $key);
-        $encrypted_card_number = base64_encode($nonce . $ciphertext);
-
-        // Update card
-        $stmt = $conn->prepare("UPDATE credit_card_table SET card_name = ?, card_number = ?, card_expiry = ?, card_type = ? WHERE card_id = ?");
-        $stmt->bind_param("ssssi", $card_name, $encrypted_card_number, $card_expiry, $card_type, $card_id);
-        if ($stmt->execute()) {
-            http_response_code(200);
-            echo "Payment method updated.";
-        } else {
-            http_response_code(500);
-            echo "Failed to update payment method.";
         }
         $stmt->close();
+
+        // Fetch metadata from Stripe
+        try {
+            Stripe::setApiKey(getenv('STRIPE_SECRET_KEY'));
+            $paymentMethod = PaymentMethod::retrieve($paymentMethodId);
+
+            if ($paymentMethod->customer !== $customerId) {
+                http_response_code(403);
+                echo "Payment method does not belong to customer.";
+                return;
+            }
+
+            $card = $paymentMethod->card;
+            $cardType = ucfirst($card->brand);
+            $cardExp = sprintf('%02d/%02d', $card->exp_month, $card->exp_year % 100);
+            $cardName = $paymentMethod->billing_details->name ?? '';
+
+            if (empty($cardName)) {
+                http_response_code(400);
+                echo "Cardholder name is required.";
+                return;
+            }
+
+            // Update DB
+            $stmt = $conn->prepare("UPDATE credit_card_table SET card_name = ?, card_number = ?, card_type = ?, card_expiry = ? WHERE card_id = ?");
+            $stmt->bind_param("ssssi", $cardName, $paymentMethodId, $cardType, $cardExp, $card_id);
+
+            if ($stmt->execute()) {
+                http_response_code(200);
+                echo "Card updated.";
+            } else {
+                http_response_code(500);
+                echo "Database update failed.";
+            }
+
+            $stmt->close();
+
+        } catch (\Stripe\Exception\ApiErrorException $e) {
+            http_response_code(500);
+            echo "Stripe error: " . $e->getMessage();
+            return;
+        }
     }
 
     public function deletePayment() {
@@ -354,7 +267,29 @@ class PaymentController {
         }
         $stmt->close();
 
-        // Delete card
+        // Fetch Stripe payment_method_id first (stored as card_number)
+        $stmt = $conn->prepare("SELECT card_number FROM credit_card_table WHERE card_id = ? AND user_id = ?");
+        $stmt->bind_param("ii", $card_id, $user_id);
+        $stmt->execute();
+        $stmt->bind_result($paymentMethodId);
+        if (!$stmt->fetch()) {
+            http_response_code(404);
+            echo "Card not found or does not belong to user.";
+            return;
+        }
+        $stmt->close();
+
+        // Detach the card from Stripe
+        try {
+            Stripe::setApiKey(getenv('STRIPE_SECRET_KEY'));
+            $pm = PaymentMethod::retrieve($paymentMethodId);
+            $pm->detach();
+        } catch (\Stripe\Exception\ApiErrorException $e) {
+            BaseUI::showError("Stripe detach failed: " . $e->getMessage());
+            exit;
+        }
+
+        // Delete from local DB
         $stmt = $conn->prepare("DELETE FROM credit_card_table WHERE card_id = ?");
         $stmt->bind_param("i", $card_id);
 

@@ -16,7 +16,7 @@ class UserPageUI extends BaseUI
         include __DIR__ . '/../views/login.php';
     }
 
-    public static function displayUserInfo($user, array $shippingEntities, array $paymentEntities): void {
+    public static function displayUserInfo($user, array $shippingEntities, $clientSecret, $customerId, $paymentEntities): void {
         include __DIR__ . '/../views/userpage.php';
     }
 }

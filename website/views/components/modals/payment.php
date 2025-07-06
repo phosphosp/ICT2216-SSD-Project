@@ -20,11 +20,13 @@ use Alimama\Models\Session;
                     $cardType = $payment->getCardType();
                     $logoMap = [
                         'Visa' => 'assets/card-logos/visa.png',
-                        'MasterCard' => 'assets/card-logos/mastercard.png',
-                        'American Express' => 'assets/card-logos/amex.png',
-                        'Discover' => 'assets/card-logos/discover.png'
+                        'Mastercard' => 'assets/card-logos/mastercard.png',
+                        'Amex' => 'assets/card-logos/amex.png',
+                        'Discover' => 'assets/card-logos/discover.png',
+                        'Unionpay' => 'assets/card-logos/unionpay.png',
+                        "Jcb" => 'assets/card-logos/jcb.png'
                     ];
-                    $logo = $logoMap[$cardType] ?? 'assets/card-logos/generic.png';
+                    $logo = $logoMap[$cardType] ?? 'assets/card-logos/generic.jpg';
                     $last4 = substr($payment->getCardNumber(), -4);
                     ?>
                     <div class="card mb-3">
@@ -33,7 +35,7 @@ use Alimama\Models\Session;
                         <img src="<?= $logo ?>" alt="<?= $cardType ?>" style="height: 30px; margin-right: 15px;">
                         <div>
                             <strong><?= htmlspecialchars($payment->getCardName()) ?></strong><br>
-                            **** **** **** <?= htmlspecialchars($last4) ?><br>
+                            <?= htmlspecialchars($payment->getCardNumber()) ?><br>
                             Exp: <?= htmlspecialchars($payment->getCardExpiry()) ?>
                         </div>
                         </div>
@@ -74,34 +76,31 @@ use Alimama\Models\Session;
 <!-- Add Payment Modal -->
 <div class="modal fade" id="addPaymentModal" tabindex="-1" aria-labelledby="addPaymentModalLabel" aria-hidden="true">
     <div class="modal-dialog">
-        <form onsubmit="submitAddPayment(event)">
+        <form id="add-payment-form">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="addPaymentModalLabel">Add Payment Method</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
+
             <div class="modal-body">
-                <!-- Card Name -->
-                <input class="form-control mb-2" id="card_name" placeholder="Cardholder name" required>
-                <!-- Card Number + Logo -->
-                <div class="input-group mb-2">
-                    <input class="form-control" id="card_number" placeholder="Card Number" required pattern="\d{16}" maxlength="16" title="Card number must be exactly 16 digits" oninput="detectCardType(this.value, 'card_type', 'card_logo_img')">
-                    <span class="input-group-text" style="width: 60px; background-color: white;">
-                    <img id="card_logo_img" src="" alt="" style="height: 24px; display: none;">
-                    </span>
+                <!-- Cardholder Name -->
+                <div class="mb-3">
+                    <label for="cardholder_name" class="form-label">Cardholder Name</label>
+                    <input type="text" class="form-control" id="cardholder_name" placeholder="John Doe" required>
                 </div>
-                <!-- Expiry -->
-                <div class="d-flex gap-2 align-items-center mb-2">
-                    <input class="form-control" id="expiry_month" placeholder="MM" maxlength="2" required pattern="(0[1-9]|1[0-2])" title="Month must be 01-12">
-                    <span>/</span>
-                    <input class="form-control" id="expiry_year" placeholder="YY" maxlength="2" required pattern="\d{2}" title="Year must be 2 digits">
+
+                <!-- Stripe Card Element -->
+                <div class="mb-3">
+                    <label for="card-element" class="form-label">Card Details</label>
+                    <div id="card-element" class="form-control" style="height: 44px; padding: 10px;"></div>
+                    <div id="card-errors" class="text-danger mt-1" role="alert"></div>
                 </div>
-                <!-- CVV (Not stored) -->
-                <input class="form-control mb-2" id="cvv" placeholder="CVV" required pattern="\d{3,4}" maxlength="4" title="3- or 4-digit CVV">
-                <!-- Auto-detected card type -->
-                <input type="hidden" class="form-control mb-2" id="card_type" placeholder="Card Type" readonly>
-                <input type="hidden" name="csrf_token" id="apayment_csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
+
+                <!-- CSRF Token -->
+                <input type="hidden" id="apayment_csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
             </div>
+
             <div class="modal-footer">
                 <button type="submit" class="btn btn-primary">Save</button>
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -114,7 +113,7 @@ use Alimama\Models\Session;
 <!-- Edit Payment Modal -->
 <div class="modal fade" id="editPaymentModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-        <form onsubmit="submitEditPayment(event)">
+        <form id="edit-payment-form">
             <div class="modal-content">
                 <div class="modal-header">
                 <h5 class="modal-title">Edit Payment Method</h5>
@@ -123,37 +122,20 @@ use Alimama\Models\Session;
 
                 <div class="modal-body">
                     <input type="hidden" id="edit_card_id">
-                    <!-- Card Name -->
+                    <!-- Cardholder Name -->
                     <div class="mb-2">
                         <label class="form-label">Name on Card</label>
                         <input class="form-control" id="edit_card_name" placeholder="Cardholder Name" required>
                     </div>
-                    <!-- Card Number + Logo -->
+
+                    <!-- Stripe Card Element -->
                     <div class="mb-2">
-                        <label class="form-label">Card Number</label>
-                        <div class="input-group">
-                        <input class="form-control" id="edit_card_number" placeholder="Card Number" required pattern="\d{16}" maxlength="16" title="Card number must be exactly 16 digits" oninput="detectCardType(this.value, 'edit_card_type', 'edit_card_logo_img')">
-                        <span class="input-group-text" style="width: 60px; background-color: white;">
-                            <img id="edit_card_logo_img" src="" alt="" style="height: 24px; display: none;">
-                        </span>
-                        </div>
+                        <label class="form-label">Card Details</label>
+                        <div id="edit-card-element" class="form-control" style="height: 44px; padding: 10px;"></div>
+                        <div id="edit-card-errors" class="text-danger mt-1" role="alert"></div>
                     </div>
-                    <!-- Expiry -->
-                    <label class="form-label">Expiry (MM/YY)</label>
-                    <div class="d-flex gap-2 align-items-center mb-2">
-                        <input class="form-control" id="edit_card_expiry_month" placeholder="MM" maxlength="2" required pattern="(0[1-9]|1[0-2])" title="Month must be 01-12">
-                        <span>/</span>
-                        <input class="form-control" id="edit_card_expiry_year" placeholder="YY" maxlength="2" required pattern="\d{2}" title="Year must be 2 digits">
-                    </div>
-                    <!-- CVV (Not stored) -->
-                    <div class="mb-2">
-                        <label class="form-label">CVV</label>
-                        <input class="form-control mb-2" id="edit_cvv" placeholder="CVV" required pattern="\d{3,4}" maxlength="4" title="3- or 4-digit CVV">
-                    </div>
-                    <!-- Card Type (auto-detected) -->
-                    <div class="mb-2">
-                        <input type="hidden" class="form-control" id="edit_card_type" placeholder="Card Type" readonly>
-                    </div>
+
+                    <input type="hidden" id="edit_card_id">
                     <input type="hidden" name="csrf_token" id="epayment_csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                 </div>
                 <div class="modal-footer">
