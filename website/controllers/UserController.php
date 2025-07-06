@@ -107,112 +107,132 @@ class UserController {
         if (!Session::isLoggedIn()) {
             BaseUI::redirectTo('/login');
         }
+
         $user_id = Session::get('user_id');
 
-        if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
-            $new_username = isset($_POST['user_name']) && is_string($_POST['user_name']) ? trim((string)$_POST['user_name']) : '';
-            $new_email = isset($_POST['email']) && is_string($_POST['email']) ? trim((string)$_POST['email']) : '';
-            $new_contact = isset($_POST['contactnumber']) && is_string($_POST['contactnumber']) ? trim((string)$_POST['contactnumber']) : '';
+        // Validate CSRF Token
+        $csrf_token = $_POST['csrf_token'] ?? '';
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
+        }
 
-            $profile_pic_path = null;
-            $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
-            // Validate CSRF Token
-            if (!Session::validateCsrfToken($csrf_token)) {
-                BaseUI::showError("Invalid CSRF token.");
-                exit;
-            }
+        // Handle update DB logic
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->handleProfileUpdate($user_id);
+        }
 
-            // Handle profile picture upload
-            if (isset($_FILES['pic']) && $_FILES['pic']['error'] === UPLOAD_ERR_OK) {
-                $upload_dir = __DIR__ . '/../assets/profilepic/';
-                $original_name = $_FILES['pic']['name'];
-                $ext = pathinfo($original_name, PATHINFO_EXTENSION);
+        // Get information on logged-in user
+        $user = $this->getUserInfo($user_id);
+        // Get shipping entities
+        $shippingEntities = $this->getShippingAddresses($user_id);
+        // Get Stripe client secret and customer_id
+        [$clientSecret, $customerId] = $this->getStripeIntentAndCustomer($user_id);
+        // Get payment entities
+        $paymentEntities = $this->getUserCards($user_id);
 
-                // Generate UUID (safe version using uniqid and bin2hex)
-                $uuid = bin2hex(random_bytes(16));
-                $filename = $uuid . '.' . $ext;
-                $target_path = $upload_dir . $filename;
-                $web_path = '/assets/profilepic/' . $filename;
+        UserPageUI::displayUserInfo($user, $shippingEntities, $clientSecret, $customerId, $paymentEntities);
+    }
 
-                if (move_uploaded_file($_FILES['pic']['tmp_name'], $target_path)) {
-                    $profile_pic_path = $web_path;
-                } else {
-                    BaseUI::showError("Failed to upload profile picture.");
-                }
-            }
+    private function handleProfileUpdate(int $user_id): void {
+        $new_username = trim($_POST['user_name'] ?? '');
+        $new_email = trim($_POST['email'] ?? '');
+        $new_contact = trim($_POST['contactnumber'] ?? '');
 
-            // Prepare query based on whether profile picture was uploaded
-            if ($profile_pic_path) {
-                $stmt = $this->conn->prepare("UPDATE user_table SET user_name = ?, email = ?, contact_number = ?, profile_pic = ? WHERE user_id = ?");
-                $stmt->bind_param("ssssi", $new_username, $new_email, $new_contact, $profile_pic_path, $user_id);
+        $profile_pic_path = null;
+
+        if (isset($_FILES['pic']) && $_FILES['pic']['error'] === UPLOAD_ERR_OK) {
+            $upload_dir = __DIR__ . '/../assets/profilepic/';
+            $ext = pathinfo($_FILES['pic']['name'], PATHINFO_EXTENSION);
+            $uuid = bin2hex(random_bytes(16));
+            $filename = $uuid . '.' . $ext;
+            $target_path = $upload_dir . $filename;
+            $web_path = '/assets/profilepic/' . $filename;
+
+            if (move_uploaded_file($_FILES['pic']['tmp_name'], $target_path)) {
+                $profile_pic_path = $web_path;
             } else {
-                $stmt = $this->conn->prepare("UPDATE user_table SET user_name = ?, email = ?, contact_number = ? WHERE user_id = ?");
-                $stmt->bind_param("sssi", $new_username, $new_email, $new_contact, $user_id);
-            }
-
-            if ($stmt->execute()) {
-                Session::set('user_name', $new_username);
-                if ($profile_pic_path){
-                    Session::set('profile_pic', $profile_pic_path);
-                }
-                $success = "Profile updated.";
-            } else {
-                BaseUI::showError("Update failed");
+                BaseUI::showError("Failed to upload profile picture.");
+                return;
             }
         }
 
-        // Fetch user info
+        if ($profile_pic_path) {
+            $stmt = $this->conn->prepare("UPDATE user_table SET user_name = ?, email = ?, contact_number = ?, profile_pic = ? WHERE user_id = ?");
+            $stmt->bind_param("ssssi", $new_username, $new_email, $new_contact, $profile_pic_path, $user_id);
+        } else {
+            $stmt = $this->conn->prepare("UPDATE user_table SET user_name = ?, email = ?, contact_number = ? WHERE user_id = ?");
+            $stmt->bind_param("sssi", $new_username, $new_email, $new_contact, $user_id);
+        }
+
+        if ($stmt->execute()) {
+            Session::set('user_name', $new_username);
+            if ($profile_pic_path) {
+                Session::set('profile_pic', $profile_pic_path);
+            }
+        } else {
+            BaseUI::showError("Update failed.");
+        }
+    }
+
+    private function getUserInfo(int $user_id): UserEntity {
         $stmt = $this->conn->prepare("SELECT * FROM user_table WHERE user_id = ?");
         $stmt->bind_param("i", $user_id);
         $stmt->execute();
         $result = $stmt->get_result();
-        $user = new UserEntity($result->fetch_assoc());
-        // Fetch shipping info for user
+        return new UserEntity($result->fetch_assoc());
+    }
+
+    private function getShippingAddresses(int $user_id): array {
         $stmt = $this->conn->prepare("SELECT * FROM shipping_address_table WHERE user_id = ?");
         $stmt->bind_param("i", $user_id);
         $stmt->execute();
         $result = $stmt->get_result();
+
         $shippingEntities = [];
         while ($row = $result->fetch_assoc()) {
             $shippingEntities[] = new ShippingEntity($row);
         }
-        // Fetch stripe info for user
+        return $shippingEntities;
+    }
+
+    private function getStripeIntentAndCustomer(int $user_id): array {
         Stripe::setApiKey(getenv('STRIPE_SECRET_KEY'));
         $conn = DB::getConnection();
+
         $stmt = $conn->prepare("SELECT stripe_id FROM user_table WHERE user_id = ?");
         $stmt->bind_param("i", $user_id);
         $stmt->execute();
         $stmt->bind_result($stripeCustomerId);
         $stmt->fetch();
         $stmt->close();
-        $setupIntent = SetupIntent::create([
-            'customer' => $stripeCustomerId,
-        ]);
-        $clientSecret = $setupIntent->client_secret;
-        $customerId = $stripeCustomerId;
 
-        // Fetch card info
+        $setupIntent = SetupIntent::create(['customer' => $stripeCustomerId]);
+        return [$setupIntent->client_secret, $stripeCustomerId];
+    }
+
+    private function getUserCards(int $user_id): array {
         Stripe::setApiKey(getenv('STRIPE_SECRET_KEY'));
+        $conn = DB::getConnection();
+
         $stmt = $conn->prepare("SELECT card_id, card_name, card_type, card_number, card_expiry FROM credit_card_table WHERE user_id = ?");
         $stmt->bind_param("i", $user_id);
         $stmt->execute();
         $result = $stmt->get_result();
+
         $paymentEntities = [];
         while ($row = $result->fetch_assoc()) {
             try {
-                $paymentMethod = PaymentMethod::retrieve($row['card_number']); // this is the payment_method_id
+                $paymentMethod = PaymentMethod::retrieve($row['card_number']);
                 $last4 = $paymentMethod->card->last4;
                 $row['card_number'] = '**** **** **** ' . $last4;
             } catch (\Stripe\Exception\ApiErrorException $e) {
-                $row['card_number'] = '**** **** **** ????'; // fallback if Stripe call fails
+                $row['card_number'] = '**** **** **** ????';
             }
-
             $paymentEntities[] = new PaymentEntity($row);
         }
         $stmt->close();
-        
-        // Use UserPageUI to display the view
-        UserPageUI::displayUserInfo($user, $shippingEntities, $clientSecret, $customerId, $paymentEntities);
+        return $paymentEntities;
     }
 
     public function deleteUser() {

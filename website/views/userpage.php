@@ -340,7 +340,7 @@ use Alimama\Models\Session;
 
             <div class="mb-3">
               <label for="username" class="form-label">Username</label>
-              <input type="text" name="username" id="username" class="form-control" value="<?= htmlspecialchars($user->getUsername()) ?>" required>
+              <input type="text" name="user_name" id="username" class="form-control" value="<?= htmlspecialchars($user->getUsername()) ?>" required>
             </div>
 
             <div class="mb-3">
