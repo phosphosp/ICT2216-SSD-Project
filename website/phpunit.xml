@@ -14,7 +14,8 @@
          failOnWarning="true">
     <testsuites>
         <testsuite name="default">
-            <directory>tests</directory>
+            <directory>tests/models</directory>
+            <directory>tests/controllers</directory>
         </testsuite>
     </testsuites>
 
