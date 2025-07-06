@@ -20,7 +20,7 @@ jobs:
 
     - name: Deploy to EC2
       run: |
-        ssh -o StrictHostKeyChecking=no student31@3.143.211.172 '
+        ssh -o StrictHostKeyChecking=no ${{ secrets.EC2_USER_HOST }} '
           cd /home/student31/ICT2216-SSD-Project &&
           git pull origin main &&
           docker-compose down &&
