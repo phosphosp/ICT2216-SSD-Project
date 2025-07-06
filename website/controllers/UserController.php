@@ -12,6 +12,7 @@ use Stripe\Customer;
 use Stripe\SetupIntent;
 use Stripe\PaymentIntent;
 use Stripe\PaymentMethod;
+use mysqli_sql_exception;
 
 class UserController {
     private $conn;
@@ -35,13 +36,21 @@ class UserController {
                 'email' => $email
             ]);
 
-            $stmt = $this->conn->prepare("INSERT INTO user_table (user_name, email, password, contact_number, stripe_id) VALUES (?, ?, ?, ?, ?)");
-            $stmt->bind_param("sssss", $username, $email, $password, $contactnumber, $customer->id);
+            // Create user in DB
+            try {
+                $stmt = $this->conn->prepare("INSERT INTO user_table (user_name, email, password, contact_number, stripe_id) VALUES (?, ?, ?, ?, ?)");
+                $stmt->bind_param("sssss", $username, $email, $password, $contactnumber, $customer->id);
+                $stmt->execute();
 
-            if ($stmt->execute()) {
                 BaseUI::redirectTo('/login');
-            } else {
-                BaseUI::showError("Registration failed: " . $stmt->error);
+            } catch (mysqli_sql_exception $e) {
+                if (strpos($e->getMessage(), 'Duplicate entry') !== false) {
+                    BaseUI::showError("That username or email is already taken.");
+                    exit;
+                } else {
+                    BaseUI::showError("Registration failed");
+                    exit;
+                }
             }
         } else {
             // Show registration form using UserPageUI
@@ -134,12 +143,34 @@ class UserController {
     }
 
     private function handleProfileUpdate(int $user_id): void {
+        $fields = [];
+        $types = '';
+        $params = [];
+
         $new_username = trim($_POST['user_name'] ?? '');
         $new_email = trim($_POST['email'] ?? '');
         $new_contact = trim($_POST['contactnumber'] ?? '');
 
-        $profile_pic_path = null;
+        if ($new_username !== '') {
+            $fields[] = 'user_name = ?';
+            $types .= 's';
+            $params[] = $new_username;
+        }
 
+        if ($new_email !== '') {
+            $fields[] = 'email = ?';
+            $types .= 's';
+            $params[] = $new_email;
+        }
+
+        if ($new_contact !== '') {
+            $fields[] = 'contact_number = ?';
+            $types .= 's';
+            $params[] = $new_contact;
+        }
+
+        // Handle profile picture upload
+        $profile_pic_path = null;
         if (isset($_FILES['pic']) && $_FILES['pic']['error'] === UPLOAD_ERR_OK) {
             $upload_dir = __DIR__ . '/../assets/profilepic/';
             $ext = pathinfo($_FILES['pic']['name'], PATHINFO_EXTENSION);
@@ -150,22 +181,31 @@ class UserController {
 
             if (move_uploaded_file($_FILES['pic']['tmp_name'], $target_path)) {
                 $profile_pic_path = $web_path;
+                $fields[] = 'profile_pic = ?';
+                $types .= 's';
+                $params[] = $profile_pic_path;
             } else {
                 BaseUI::showError("Failed to upload profile picture.");
                 exit;
             }
         }
 
-        if ($profile_pic_path) {
-            $stmt = $this->conn->prepare("UPDATE user_table SET user_name = ?, email = ?, contact_number = ?, profile_pic = ? WHERE user_id = ?");
-            $stmt->bind_param("ssssi", $new_username, $new_email, $new_contact, $profile_pic_path, $user_id);
-        } else {
-            $stmt = $this->conn->prepare("UPDATE user_table SET user_name = ?, email = ?, contact_number = ? WHERE user_id = ?");
-            $stmt->bind_param("sssi", $new_username, $new_email, $new_contact, $user_id);
+        // If no fields to update, skip
+        if (empty($fields)) {
+            return;
         }
 
+        $params[] = $user_id;
+        $types .= 'i';
+
+        $sql = "UPDATE user_table SET " . implode(', ', $fields) . " WHERE user_id = ?";
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param($types, ...$params);
+
         if ($stmt->execute()) {
-            Session::set('user_name', $new_username);
+            if ($new_username !== '') {
+                Session::set('user_name', $new_username);
+            }
             if ($profile_pic_path) {
                 Session::set('profile_pic', $profile_pic_path);
             }

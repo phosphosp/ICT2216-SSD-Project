@@ -70,8 +70,8 @@ class ReviewController {
         }
 
         $user_id = Session::get('user_id');
-        $user_name = Session::get('user_name');
         $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
+
         // Validate CSRF Token
         if (!Session::validateCsrfToken($csrf_token)) {
             BaseUI::showError("Invalid CSRF token.");
@@ -79,6 +79,20 @@ class ReviewController {
         }
 
         $conn = DB::getConnection();
+
+        // Ownership check: prevent reviewing your own product
+        $stmt = $conn->prepare("SELECT user_id FROM product_table WHERE product_id = ?");
+        $stmt->bind_param("i", $product_id);
+        $stmt->execute();
+        $stmt->bind_result($owner_id);
+        if ($stmt->fetch() && (int)$owner_id === (int)$user_id) {
+            http_response_code(403);
+            echo "You cannot review your own product.";
+            exit;
+        }
+        $stmt->close();
+
+        // Insert review
         $stmt = $conn->prepare("INSERT INTO review_table (user_id, product_id, review, created_at, updated_at) 
                                 VALUES (?, ?, ?, NOW(), NOW())");
         $stmt->bind_param("iis", $user_id, $product_id, $review_content);
@@ -94,6 +108,7 @@ class ReviewController {
         header("Location: /product-details?product_id=$product_id");
         exit;
     }
+
 
     // Edit an existing review
     public function editReview() {

@@ -90,18 +90,26 @@ Session::start();
                 <p><?= nl2br(htmlspecialchars($product->getProductDescription())) ?></p>
 
                 <!-- Buttons -->
-                <div class="d-flex flex-wrap gap-2 mt-4">
+                <div class="row row-cols-auto g-2 mt-4">
                     <?php if (Session::get('user_name') === $product->getUsername()): ?>
-                        <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteProductModal">Delete Item</button>
-                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#editProductModal">Edit Item</button>
+                        <div class="col">
+                            <button class="btn btn-danger w-100" style="min-width: 140px;" data-bs-toggle="modal" data-bs-target="#deleteProductModal">Delete Item</button>
+                        </div>
+                        <div class="col">
+                            <button class="btn btn-primary w-100" style="min-width: 140px;" data-bs-toggle="modal" data-bs-target="#editProductModal">Edit Item</button>
+                        </div>
                     <?php endif; ?>
 
                     <?php if (Session::isLoggedIn()): ?>
-                        <form action="/cart" method="post">
-                            <input type="hidden" name="product_id" value="<?= $product->getProductId() ?>">
-                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
-                            <button class="btn btn-info"><i class="fas fa-cart-plus"></i> Add to cart</button>
-                        </form>
+                        <div class="col">
+                            <form action="/cart" method="post">
+                                <input type="hidden" name="product_id" value="<?= $product->getProductId() ?>">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
+                                <button class="btn btn-info w-100" style="min-width: 140px;">
+                                    <i class="fas fa-cart-plus"></i> Add to cart
+                                </button>
+                            </form>
+                        </div>
                     <?php endif; ?>
                 </div>
             </div>
@@ -112,7 +120,7 @@ Session::start();
     <h2 class="mb-4 text-center">User Reviews</h2>
 
     <!-- Review Form -->
-    <?php if (Session::isLoggedIn()): ?>
+    <?php if (Session::isLoggedIn() && $product->getUserId() !== Session::get('user_id')): ?>
         <form method="POST" action="/reviews/add" class="mb-4">
             <input type="hidden" name="product_id" value="<?= htmlspecialchars((string)$product->getProductId()) ?>">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
