@@ -3,9 +3,11 @@ services:
     image: nginx:alpine # lightweight Nginx image to serve PHP files via fastcgi_pass
     ports:
       - "80:80"
+      - "443:443"
     volumes:
       - ./website:/var/www/html # mount website source code into container
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf # use custom Nginx configuration
+      - ${SSL_CERT_PATH:-./certs}:/etc/nginx/ssl # mount SSL certificates directory
     depends_on:
       - php # ensure PHP container starts before Nginx
 
