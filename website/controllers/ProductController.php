@@ -313,13 +313,6 @@ class ProductController {
 
     //Get main page products (For main page)
     public function getMainPageProducts() {
-        Session::start();
-
-        if (!Session::isLoggedIn()) {
-            header('Location: /login');
-            exit;
-        }
-
         $conn = DB::getConnection();
         //Get All Prods
         $stmt = $conn->prepare("
