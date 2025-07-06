@@ -3,7 +3,7 @@ name: Deploy to EC2
 on:
   push:
     branches:
-      - testing-branch
+      - main
 
 jobs:
   deploy:
@@ -20,7 +20,7 @@ jobs:
 
     - name: Deploy to EC2
       run: |
-        ssh -o StrictHostKeyChecking=no ${{ secrets.EC2_USER_HOST }}  '
+        ssh -o StrictHostKeyChecking=no student31@3.143.211.172 '
           cd /home/student31/ICT2216-SSD-Project &&
           git pull origin main &&
           docker-compose down &&
