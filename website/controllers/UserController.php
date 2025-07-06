@@ -110,15 +110,14 @@ class UserController {
 
         $user_id = Session::get('user_id');
 
-        // Validate CSRF Token
-        $csrf_token = $_POST['csrf_token'] ?? '';
-        if (!Session::validateCsrfToken($csrf_token)) {
-            BaseUI::showError("Invalid CSRF token.");
-            exit;
-        }
-
         // Handle update DB logic
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            // Validate CSRF Token
+            $csrf_token = $_POST['csrf_token'] ?? '';
+            if (!Session::validateCsrfToken($csrf_token)) {
+                BaseUI::showError("Invalid CSRF token.");
+                exit;
+            }
             $this->handleProfileUpdate($user_id);
         }
 
@@ -153,7 +152,7 @@ class UserController {
                 $profile_pic_path = $web_path;
             } else {
                 BaseUI::showError("Failed to upload profile picture.");
-                return;
+                exit;
             }
         }
 
@@ -172,6 +171,7 @@ class UserController {
             }
         } else {
             BaseUI::showError("Update failed.");
+            exit;
         }
     }
 
