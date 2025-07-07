@@ -6,11 +6,10 @@ class DB {
 
     public static function getConnection() {
         if (self::$connection === null) {
-            $env = parse_ini_file('/var/www/.env');
-            $host = $env['MYSQL_HOST'] ?? 'db';
-            $user = $env['MYSQL_USER'] ?? 'root';
-            $pass = $env['MYSQL_ROOT_PASSWORD'] ?? '';
-            $db   = $env['MYSQL_DATABASE'] ?? 'ict2216db';
+            $host = $_ENV['MYSQL_HOST'] ?? 'db';
+            $user = $_ENV['MYSQL_USER'] ?? 'alimama_user';
+            $pass = $_ENV['MYSQL_PASSWORD'] ?? '';
+            $db   = $_ENV['MYSQL_DATABASE'] ?? 'ict2216db';
 
             self::$connection = new \mysqli($host, $user, $pass, $db);
 

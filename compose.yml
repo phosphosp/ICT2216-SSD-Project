@@ -10,27 +10,35 @@ services:
       - ${SSL_CERT_PATH:-./certs}:/etc/nginx/ssl # mount SSL certificates directory
     depends_on:
       - php # ensure PHP container starts before Nginx
+    networks:
+      - alimama_network
 
   php:
     build:
       context: . # build PHP container using Dockerfile in current directory
     volumes:
       - ./website:/var/www/html # mount source code into PHP container
-      - ./.env:/var/www/.env # mount project-level .env file securely (outside web root)
     command: sh -c "composer install && php-fpm"
+    networks:
+    - alimama_network
   
   db:
     image: mysql:8.0 # use official MySQL 8.0 image
     restart: always # restart container automatically if it stops
-    ports:
-      - "${MYSQL_PORT:-3308}:3306" # using port 3308 for MySQL if not defined in .env
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD} # password set in .env
-    # MYSQL_ALLOW_EMPTY_PASSWORD: "yes" # passwordless access: comment MYSQL_ROOT_PASSWORD and uncomment this
       MYSQL_DATABASE: ${MYSQL_DATABASE:-ict2216db} # using ict2216db for database if not defined in .env
+      MYSQL_USER: ${MYSQL_USER:-alimama_user} # using alimama_user as default user if not defined in .env
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     volumes:
       - db_data:/var/lib/mysql # persist MySQL data on named Docker volume
       - ./ict2216.sql:/docker-entrypoint-initdb.d/ict2216.sql # on first run, ict2216.sql will be initialized
+    networks:
+      - alimama_network
 
 volumes:
   db_data: # declare named volume for persistent MySQL data
+
+networks:
+  alimama_network:
+    driver: bridge
