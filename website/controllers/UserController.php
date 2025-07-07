@@ -31,7 +31,13 @@ class UserController {
             $password = password_hash($password_raw, PASSWORD_DEFAULT);
 
             // Create Stripe Customer ID
-            Stripe::setApiKey(getenv('STRIPE_SECRET_KEY'));
+            $apiKey = getenv('STRIPE_SECRET_KEY') ?: '';
+            if (!$apiKey) {
+                http_response_code(500);
+                echo "Stripe secret key not set.";
+                return;
+            }
+            Stripe::setApiKey($apiKey);
             $customer = Customer::create([
                 'email' => $email
             ]);
@@ -120,9 +126,9 @@ class UserController {
         $user_id = Session::get('user_id');
 
         // Handle update DB logic
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
             // Validate CSRF Token
-            $csrf_token = $_POST['csrf_token'] ?? '';
+            $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
             if (!Session::validateCsrfToken($csrf_token)) {
                 BaseUI::showError("Invalid CSRF token.");
                 exit;
@@ -147,9 +153,9 @@ class UserController {
         $types = '';
         $params = [];
 
-        $new_username = trim($_POST['user_name'] ?? '');
-        $new_email = trim($_POST['email'] ?? '');
-        $new_contact = trim($_POST['contactnumber'] ?? '');
+        $new_username = isset($_POST['user_name']) && is_string($_POST['user_name']) ? trim($_POST['user_name']) : '';
+        $new_email = isset($_POST['email']) && is_string($_POST['email']) ? trim($_POST['email']) : '';
+        $new_contact = isset($_POST['contactnumber']) && is_string($_POST['contactnumber']) ? trim($_POST['contactnumber']) : '';
 
         if ($new_username !== '') {
             $fields[] = 'user_name = ?';
@@ -237,14 +243,26 @@ class UserController {
     }
 
     private function getStripeIntentAndCustomer(int $user_id): array {
-        Stripe::setApiKey(getenv('STRIPE_SECRET_KEY'));
+        $apiKey = getenv('STRIPE_SECRET_KEY') ?: '';
+        if (!$apiKey) {
+            http_response_code(500);
+            echo "Stripe secret key not set.";
+            return ['', ''];
+        }
+        Stripe::setApiKey($apiKey);
         $conn = DB::getConnection();
 
         $stmt = $conn->prepare("SELECT stripe_id FROM user_table WHERE user_id = ?");
         $stmt->bind_param("i", $user_id);
         $stmt->execute();
+        $stripeCustomerId = null;
         $stmt->bind_result($stripeCustomerId);
         $stmt->fetch();
+        if (empty($stripeCustomerId)) {
+            http_response_code(500);
+            echo "Stripe customer ID not found.";
+            return ['', ''];
+        }
         $stmt->close();
 
         $setupIntent = SetupIntent::create(['customer' => $stripeCustomerId]);
@@ -252,7 +270,13 @@ class UserController {
     }
 
     private function getUserCards(int $user_id): array {
-        Stripe::setApiKey(getenv('STRIPE_SECRET_KEY'));
+        $apiKey = getenv('STRIPE_SECRET_KEY') ?: '';
+        if (!$apiKey) {
+            http_response_code(500);
+            echo "Stripe secret key not set.";
+            return [];
+        }
+        Stripe::setApiKey($apiKey);
         $conn = DB::getConnection();
 
         $stmt = $conn->prepare("SELECT card_id, card_name, card_type, card_number, card_expiry FROM credit_card_table WHERE user_id = ?");
@@ -264,7 +288,8 @@ class UserController {
         while ($row = $result->fetch_assoc()) {
             try {
                 $paymentMethod = PaymentMethod::retrieve($row['card_number']);
-                $last4 = $paymentMethod->card->last4;
+                $card = $paymentMethod->card ?? null;
+                $last4 = ($card && isset($card->last4)) ? $card->last4 : '????';
                 $row['card_number'] = '**** **** **** ' . $last4;
             } catch (\Stripe\Exception\ApiErrorException $e) {
                 $row['card_number'] = '**** **** **** ????';

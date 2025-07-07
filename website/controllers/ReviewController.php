@@ -84,6 +84,7 @@ class ReviewController {
         $stmt = $conn->prepare("SELECT user_id FROM product_table WHERE product_id = ?");
         $stmt->bind_param("i", $product_id);
         $stmt->execute();
+        $owner_id = null;
         $stmt->bind_result($owner_id);
         if ($stmt->fetch() && (int)$owner_id === (int)$user_id) {
             http_response_code(403);

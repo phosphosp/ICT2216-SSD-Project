@@ -44,8 +44,8 @@ class PaymentController {
             }
         }
 
-        $paymentMethodId = trim($data['stripe_payment_method_id']);
-        $stripeCustomerId = trim($data['stripe_customer_id']);
+        $paymentMethodId = trim((string)($data['stripe_payment_method_id'] ?? ''));
+        $stripeCustomerId = trim((string)($data['stripe_customer_id'] ?? ''));
         $csrf_token = $data['csrf_token'] ?? '';
 
         if (!Session::validateCsrfToken($csrf_token)) {
@@ -54,7 +54,13 @@ class PaymentController {
         }
 
         // Initialize Stripe
-        Stripe::setApiKey(getenv('STRIPE_SECRET_KEY'));
+        $apiKey = getenv('STRIPE_SECRET_KEY') ?: '';
+        if (!$apiKey) {
+            http_response_code(500);
+            echo "Stripe secret key not set.";
+            return;
+        }
+        Stripe::setApiKey($apiKey);
 
         try {
             // Fetch PaymentMethod details from Stripe
@@ -67,8 +73,15 @@ class PaymentController {
             }
 
             $card = $paymentMethod->card;
-            $cardType = ucfirst($card->brand); // Visa, Mastercard, etc.
-            $cardExp = sprintf('%02d/%02d', $card->exp_month, $card->exp_year % 100); // MM/YY
+            if ($card === null) {
+                http_response_code(400);
+                echo "No card details found.";
+                return;
+            }
+            $cardType = ucfirst((string)($card->brand ?? '')); // Visa, Mastercard, etc.
+            $expMonth = isset($card->exp_month) ? (int)$card->exp_month : 0;
+            $expYear = isset($card->exp_year) ? (int)$card->exp_year : 0;
+            $cardExp = sprintf('%02d/%02d', $expMonth, $expYear % 100); // MM/YY
             $cardName = $paymentMethod->billing_details->name ?? '';
 
             if (empty($cardName) || !preg_match('/^[a-zA-Z\s]+$/', $cardName)) {
@@ -156,6 +169,7 @@ class PaymentController {
         $stmt = $conn->prepare("SELECT user_id FROM credit_card_table WHERE card_id = ?");
         $stmt->bind_param("i", $card_id);
         $stmt->execute();
+        $owner_id = null;
         $stmt->bind_result($owner_id);
         if (!$stmt->fetch() || (int)$owner_id !== (int)$user_id) {
             http_response_code(403);
@@ -166,7 +180,13 @@ class PaymentController {
 
         // Fetch metadata from Stripe
         try {
-            Stripe::setApiKey(getenv('STRIPE_SECRET_KEY'));
+            $apiKey = getenv('STRIPE_SECRET_KEY') ?: '';
+            if (!$apiKey) {
+                http_response_code(500);
+                echo "Stripe secret key not set.";
+                return;
+            }
+            Stripe::setApiKey($apiKey);
             $paymentMethod = PaymentMethod::retrieve($paymentMethodId);
 
             if ($paymentMethod->customer !== $customerId) {
@@ -176,6 +196,11 @@ class PaymentController {
             }
 
             $card = $paymentMethod->card;
+            if ($card === null) {
+                http_response_code(400);
+                echo "No card details found.";
+                return;
+            }
             $cardType = ucfirst($card->brand);
             $cardExp = sprintf('%02d/%02d', $card->exp_month, $card->exp_year % 100);
             $cardName = $paymentMethod->billing_details->name ?? '';
@@ -271,6 +296,7 @@ class PaymentController {
         $stmt = $conn->prepare("SELECT card_number FROM credit_card_table WHERE card_id = ? AND user_id = ?");
         $stmt->bind_param("ii", $card_id, $user_id);
         $stmt->execute();
+        $paymentMethodId = null;
         $stmt->bind_result($paymentMethodId);
         if (!$stmt->fetch()) {
             http_response_code(404);
@@ -281,7 +307,13 @@ class PaymentController {
 
         // Detach the card from Stripe
         try {
-            Stripe::setApiKey(getenv('STRIPE_SECRET_KEY'));
+            $apiKey = getenv('STRIPE_SECRET_KEY') ?: '';
+            if (!$apiKey) {
+                http_response_code(500);
+                echo "Stripe secret key not set.";
+                return;
+            }
+            Stripe::setApiKey($apiKey);
             $pm = PaymentMethod::retrieve($paymentMethodId);
             $pm->detach();
         } catch (\Stripe\Exception\ApiErrorException $e) {
