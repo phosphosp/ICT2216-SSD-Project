@@ -312,7 +312,7 @@ class OrderController {
         }
 
         if ($result === null || $result->num_rows === 0) {
-            BaseUI::showNotFound("Order not found or you do not have permission to view this order.");
+            BaseUI::showError("Order not found or you do not have permission to view this order.", 409);
             return;
         }
         $order = new OrderEntity($result->fetch_assoc());

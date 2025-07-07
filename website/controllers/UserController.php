@@ -104,7 +104,7 @@ class UserController {
                     BaseUI::showError("Invalid credentials.", 401);
                 }
             } else {
-                BaseUI::showError("User not found.", 404);
+                BaseUI::showError("User not found.", 409);
             }
         } else {
             // Show login form using UserPageUI
@@ -331,7 +331,7 @@ class UserController {
         $result = $stmt->get_result();
 
         if ($result->num_rows !== 1) {
-            BaseUI::showNotFound("User not found.");
+            BaseUI::showError("User not found", 409);
             return;
         }
 

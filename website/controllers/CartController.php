@@ -59,12 +59,26 @@ class CartController {
         $stmt->close();
 
         // Fetch payment methods
+        $stripeKey = getenv('STRIPE_SECRET_KEY');
+        \Stripe\Stripe::setApiKey($stripeKey);
+
         $stmt = $conn->prepare("SELECT * FROM credit_card_table WHERE user_id = ?");
         $stmt->bind_param("i", $user_id);
         $stmt->execute();
         $paymentResult = $stmt->get_result();
         $paymentEntities = [];
+
         while ($row = $paymentResult->fetch_assoc()) {
+            try {
+                // Fetch last 4 digit from Stripe method id
+                $paymentMethod = \Stripe\PaymentMethod::retrieve($row['card_number']);
+                $last4 = $paymentMethod->card->last4;
+                $row['card_number'] = '**** **** **** ' . $last4;
+            } catch (\Stripe\Exception\ApiErrorException $e) {
+                // fallback if Stripe fails
+                $row['card_number'] = '**** **** **** ????';
+            }
+
             $paymentEntities[] = new PaymentEntity($row);
         }
         $stmt->close();
@@ -184,7 +198,7 @@ class CartController {
 
         if ($stmt->num_rows === 0) {
             $stmt->close();
-            BaseUI::showNotFound("Item not found in cart.");
+            BaseUI::showError("Item not found in cart.", 409);
             return;
         }
 
@@ -252,7 +266,7 @@ class CartController {
         // Validate if item is available
         if ($stmt->num_rows === 0) {
             $stmt->close();
-            BaseUI::showNotFound("Item not found in cart.");
+            BaseUI::showError("Item not found in cart.", 409);
             return;
         }
         $currentQty = 0;

@@ -107,14 +107,11 @@ Session::start();
                             </div>
                             <?php else: /* */?>
                             <?php foreach ($paymentEntities as $payment): /* */?>
-                                <?php
-                                $last4 = substr($payment->getCardNumber(), -4);
-                                ?>
                                 <div class="form-check mb-3">
                                 <input class="form-check-input" type="radio" name="payment_card_id" id="card<?= $payment->getCardId() /* */?>" value="<?= $payment->getCardId() /* */?>" required>
                                 <label class="form-check-label" for="card<?= $payment->getCardId() /* */?>">
                                     <strong><?= htmlspecialchars($payment->getCardName()) /* */?></strong><br>
-                                    <?= htmlspecialchars($payment->getCardType()) /* */?> **** **** **** <?= htmlspecialchars($last4) /* */?><br>
+                                    <?= htmlspecialchars($payment->getCardType()) /* */?> <?= htmlspecialchars($payment->getCardNumber()) /* */?><br>
                                     Exp: <?= htmlspecialchars($payment->getCardExpiry()) /* */?>
                                 </label>
                                 </div>

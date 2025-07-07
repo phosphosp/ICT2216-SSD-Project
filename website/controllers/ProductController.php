@@ -111,7 +111,7 @@ class ProductController {
         if ($result->num_rows === 0) {
             BaseUI::showNotFound("Product not found.");
         }
-        $product = new \Alimama\Models\ProductEntity($result->fetch_assoc());
+        $product = new ProductEntity($result->fetch_assoc());
         $stmt->close();
 
         // Fetch reviews for the product
