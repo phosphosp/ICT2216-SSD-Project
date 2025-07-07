@@ -3,6 +3,20 @@ namespace Alimama\Controllers;
 
 /** @psalm-suppress UnusedClass */
 
+// Catch any unhandled errors and redirect them to a general error page. (comment out if affecting testing.)
+error_reporting(E_ALL);//Remove if needed
+ini_set('display_errors', 0); // Disable displaying errors on the screen
+
+set_error_handler(function($errno, $errstr, $errfile, $errline) { //Global error handeler
+    header("Location: /error");
+    exit();
+});
+
+set_exception_handler(function($exception) { // Global exception handler 
+    header("Location: /error");
+    exit();
+});
+
 class AppRouter {
     // routes the incoming HTTP request to appropriate handler
     // (i.e. visiting http://localhost:8080/products sets $request = '/products')
@@ -169,6 +183,10 @@ class AppRouter {
             case '/search':
                 require_once __DIR__ . '/ProductController.php';
                 (new ProductController())->searchProducts();
+                break;
+
+            case '/error':
+                require __DIR__ . '/../views/error.php';
                 break;
 
             default:

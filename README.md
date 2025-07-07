@@ -5,7 +5,7 @@
 **Lab Group Number:** P1-31
 | Name | Student ID | GitHub |
 |---|---|---|
-| Jonathan Goh | 2301792 | [@]() |
+| Jonathan Goh | 2301792 | [@Jongohzh](https://github.com/Jongohzh) |
 | Cornelius Fam Kai Rui | 2301868 | [@Cornelius](https://github.com/phosphosp) |
 | Tay Kai Xuan | 2301880 | [@KaiXuan](https://github.com/k-x-18) |
 | Chia Wen Ming Micah | 2103312 | [@]() |
