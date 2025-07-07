@@ -18,6 +18,11 @@ services:
       context: . # build PHP container using Dockerfile in current directory
     volumes:
       - ./website:/var/www/html # mount source code into PHP container
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_HOST: ${MYSQL_HOST}
     command: sh -c "composer install && php-fpm"
     networks:
     - alimama_network
