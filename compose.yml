@@ -70,6 +70,7 @@ services:
       CUSTOM_SSL_CERT_PRIORITY: "file"
       CUSTOM_SSL_CERT: "/certs/fullchain.pem"
       CUSTOM_SSL_KEY: "/certs/privkey.pem"
+      REVERSE_PROXY_INTERCEPT_ERRORS: "no"
     volumes:
       - bw-storage:/data
       - ./ssl:/certs:ro

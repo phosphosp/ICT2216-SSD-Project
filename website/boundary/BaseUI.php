@@ -2,7 +2,7 @@
 namespace Alimama\Boundary;
 
 abstract class BaseUI {
-    public static function showError($message, $code = 409) {
+    public static function showError($message, $code = 500) {
         http_response_code($code);
         echo $message;
     }

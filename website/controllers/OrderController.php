@@ -26,7 +26,7 @@ class OrderController {
 
         if (!$conn) {
             error_log("ERROR: getMyOrders - Database connection failed.");
-            BaseUI::showError("Database connection error. Please try again later.");
+            BaseUI::showError("Database error.");
             return;
         }
 
@@ -84,7 +84,7 @@ class OrderController {
 
         if (!$conn) {
             error_log("ERROR: createOrder - Database connection failed.");
-            BaseUI::showError("Database connection error. Please try again later.");
+            BaseUI::showError("Database error.");
             return;
         }
 
@@ -269,7 +269,7 @@ class OrderController {
         // --- NEW: Check if database connection is valid ---
         if (!$conn) {
             error_log("ERROR: getOrderDetails - Database connection failed.");
-            BaseUI::showError("Database connection error. Please try again later.");
+            BaseUI::showError("Database error.");
             return; // Stop execution
         }
 
@@ -279,7 +279,7 @@ class OrderController {
         // --- NEW: Check if statement preparation was successful ---
         if ($stmt === false) {
             error_log("ERROR: getOrderDetails - prepare() for main order failed: " . $conn->error);
-            BaseUI::showError("Failed to prepare order details query. Database error.");
+            BaseUI::showError("Database error.");
             return; // Stop execution
         }
 
@@ -287,7 +287,7 @@ class OrderController {
         // --- NEW: Check if parameter binding was successful ---
         if ($bind_success === false) {
             error_log("ERROR: getOrderDetails - bind_param() for main order failed: " . $stmt->error);
-            BaseUI::showError("Failed to bind parameters for order details query. Database error.");
+            BaseUI::showError("Database error.");
             return; // Stop execution
         }
 
@@ -295,7 +295,7 @@ class OrderController {
         // --- NEW: Check if statement execution was successful ---
         if ($exec_success === false) {
             error_log("ERROR: getOrderDetails - execute() for main order failed: " . $stmt->error);
-            BaseUI::showError("Failed to execute order details query. Database error.");
+            BaseUI::showError("Database error.");
             return; // Stop execution
         }
 
@@ -312,7 +312,7 @@ class OrderController {
         }
 
         if ($result === null || $result->num_rows === 0) {
-            BaseUI::showError("Order not found or you do not have permission to view this order.", 409);
+            BaseUI::showError("Order not found or you do not have permission to view this order.");
             return;
         }
         $order = new OrderEntity($result->fetch_assoc());

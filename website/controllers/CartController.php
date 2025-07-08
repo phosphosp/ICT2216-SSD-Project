@@ -198,7 +198,7 @@ class CartController {
 
         if ($stmt->num_rows === 0) {
             $stmt->close();
-            BaseUI::showError("Item not found in cart.", 409);
+            BaseUI::showError("Item not found in cart.");
             return;
         }
 
@@ -266,7 +266,7 @@ class CartController {
         // Validate if item is available
         if ($stmt->num_rows === 0) {
             $stmt->close();
-            BaseUI::showError("Item not found in cart.", 409);
+            BaseUI::showError("Item not found in cart.");
             return;
         }
         $currentQty = 0;
