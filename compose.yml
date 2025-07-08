@@ -67,6 +67,8 @@ services:
       sit.alimama.me_USE_REVERSE_PROXY: "yes"
       sit.alimama.me_REVERSE_PROXY_URL: "/"
       sit.alimama.me_REVERSE_PROXY_HOST: "http://nginx"
+      sit.alimama.me_SSL_CIPHERS_CUSTOM: 'ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305'
+      sit.alimama.me_FORCE_HTTPS: "yes"
       USE_CUSTOM_SSL: "yes"
       CUSTOM_SSL_CERT_PRIORITY: "file"
       CUSTOM_SSL_CERT: "/certs/sit-alimama_me.fullchain.crt"
