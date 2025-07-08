@@ -1,13 +1,14 @@
+x-bw-env: &bw-env # Environment variables for BunkerWeb
+  API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24"
+  DATABASE_URI: "${DATABASE_URI}"
+
 services:
   nginx:
     image: nginx:alpine # lightweight Nginx image to serve PHP files via fastcgi_pass
-    ports:
-      - "80:80"
-      - "443:443"
     volumes:
       - ./website:/var/www/html # mount website source code into container
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf # use custom Nginx configuration
-      - ${SSL_CERT_PATH:-./certs}:/etc/nginx/ssl # mount SSL certificates directory
+      # - ${SSL_CERT_PATH:-./certs}:/etc/nginx/ssl # mount SSL certificates directory
     depends_on:
       - php # ensure PHP container starts before Nginx
     networks:
@@ -41,9 +42,81 @@ services:
     networks:
       - alimama_network
 
+  bunkerweb:
+    image: bunkerity/bunkerweb:1.6.1
+    ports:
+      - "80:8080/tcp"
+      - "443:8443/tcp"
+      - "443:8443/udp"
+    environment:
+      <<: *bw-env
+    restart: "unless-stopped"
+    networks:
+      - bw-universe
+      - alimama_network
+
+  bw-scheduler:
+    image: bunkerity/bunkerweb-scheduler:1.6.1
+    user: "0:988"
+    environment:
+      <<: *bw-env
+      BUNKERWEB_INSTANCES: "bunkerweb"
+      SERVER_NAME: "sit-alimama.me"
+      MULTISITE: "yes"
+      UI_HOST: "http://bw-ui:7000"
+      sit.alimama.me_USE_REVERSE_PROXY: "yes"
+      sit.alimama.me_REVERSE_PROXY_URL: "/"
+      sit.alimama.me_REVERSE_PROXY_HOST: "http://nginx"
+      USE_CUSTOM_SSL: "yes"
+      CUSTOM_SSL_CERT_PRIORITY: "file"
+      CUSTOM_SSL_CERT: "/certs/sit-alimama_me.fullchain.crt"
+      CUSTOM_SSL_KEY: "/certs/sit-alimama.me.key"
+      REVERSE_PROXY_INTERCEPT_ERRORS: "no"
+    volumes:
+      - bw-storage:/data
+      - ${SSL_CERT_PATH:-./certs}:/certs:ro
+    restart: "unless-stopped"
+    networks:
+      - bw-universe
+      - bw-db
+
+  bw-ui:
+    image: bunkerity/bunkerweb-ui:1.6.1
+    ports:
+      - 7000:7000 # DO NOT PORT FORWARD THIS PORT
+    environment:
+      <<: *bw-env
+    restart: "unless-stopped"
+    networks:
+      - bw-universe
+      - bw-db
+
+  bw-db:
+    image: mariadb:11
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: "db"
+      MYSQL_USER: "bunkerweb"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
+    volumes:
+      - bw-data:/var/lib/mysql
+    restart: "unless-stopped"
+    networks:
+      - bw-db
+
 volumes:
   db_data: # declare named volume for persistent MySQL data
+  bw-data:
+  bw-storage:
 
 networks:
   alimama_network:
     driver: bridge
+  bw-universe:
+    name: bw-universe
+    ipam:
+      driver: default
+      config:
+        - subnet: 10.20.30.0/24
+  bw-db:
+    name: bw-db
