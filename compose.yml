@@ -42,14 +42,13 @@ services:
       - bw-services
 
   bunkerweb:
-    # This is the name that will be used to identify the instance in the Scheduler
     image: bunkerity/bunkerweb:1.6.1
     ports:
       - "80:8080/tcp"
       - "443:8443/tcp"
       - "443:8443/udp"
     environment:
-      <<: *bw-env # We use the anchor to avoid repeating the same settings for all services
+      <<: *bw-env
     restart: "unless-stopped"
     networks:
       - bw-universe
@@ -60,20 +59,19 @@ services:
     user: "0:988"
     environment:
       <<: *bw-env
-      BUNKERWEB_INSTANCES: "bunkerweb" # Make sure to set the correct instance name
+      BUNKERWEB_INSTANCES: "bunkerweb"
       SERVER_NAME: "localhost"
       MULTISITE: "yes"
-      UI_HOST: "http://bw-ui:7000" # Change it if needed
+      UI_HOST: "http://bw-ui:7000"
       localhost_USE_REVERSE_PROXY: "yes"
       localhost_REVERSE_PROXY_URL: "/"
       localhost_REVERSE_PROXY_HOST: "http://nginx"
-      localhost_NO_ERROR_PAGE_500: "yes"
       USE_CUSTOM_SSL: "yes"
       CUSTOM_SSL_CERT_PRIORITY: "file"
       CUSTOM_SSL_CERT: "/certs/fullchain.pem"
       CUSTOM_SSL_KEY: "/certs/privkey.pem"
     volumes:
-      - bw-storage:/data # This is used to persist the cache and other data like the backups
+      - bw-storage:/data
       - ./ssl:/certs:ro
     restart: "unless-stopped"
     networks:
@@ -105,7 +103,7 @@ services:
       - bw-db
 
 volumes:
-  db_data: # declare named volume for persistent MySQL data
+  db_data:
   bw-data:
   bw-storage:
 
@@ -115,7 +113,7 @@ networks:
     ipam:
       driver: default
       config:
-        - subnet: 10.20.30.0/24 # Make sure to set the correct IP range so the scheduler can send the configuration to the instance
+        - subnet: 10.20.30.0/24
   bw-services:
     name: bw-services
   bw-db:

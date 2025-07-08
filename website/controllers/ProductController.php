@@ -109,7 +109,7 @@ class ProductController {
         $result = $stmt->get_result();
 
         if ($result->num_rows === 0) {
-            BaseUI::showNotFound("Product not found.");
+            BaseUI::showError("Product not found.", 409);
         }
         $product = new ProductEntity($result->fetch_assoc());
         $stmt->close();
@@ -170,7 +170,7 @@ class ProductController {
         $checkResult = $checkStmt->get_result();
 
         if ($checkResult->num_rows === 0) {
-            BaseUI::showNotFound("Product not found.");
+            BaseUI::showError("Product not found.", 409);
         }
 
         $product = $checkResult->fetch_assoc();
