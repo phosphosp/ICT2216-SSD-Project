@@ -71,6 +71,7 @@ Session::start();
                 </table>
 
                 <form id="checkoutForm" method="post" action="/checkout/process">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                     <div class="card mb-4">
                         <div class="card-header bg-light">
                             <strong>Shipping Address</strong>

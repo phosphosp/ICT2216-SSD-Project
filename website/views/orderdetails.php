@@ -25,6 +25,20 @@ Session::start();
                 <li class="list-group-item"><strong>Total Amount:</strong> $<?= number_format($order->getTotalAmount(), 2) /* */?></li>
                 <li class="list-group-item"><strong>Status:</strong> <?= htmlspecialchars($order->getStatus()) /* */?></li>
                 <li class="list-group-item"><strong>Placed By:</strong> <?= htmlspecialchars($order->getUserName()) /* */?></li>
+                <?php if (isset($shippingAddress)): ?>
+                    <li class="list-group-item">
+                        <strong>Shipping Address:</strong><br>
+                        <?= htmlspecialchars($shippingAddress->getAddressName()) ?><br>
+                        <?= htmlspecialchars($shippingAddress->getAddress()) ?><br>
+                        <?= htmlspecialchars($shippingAddress->getUnitNumber()) ?>, <?= htmlspecialchars($shippingAddress->getPostalCode()) ?>
+                    </li>
+                <?php endif; ?>
+                <?php if (isset($cardLast4)): ?>
+                    <li class="list-group-item">
+                        <strong>Payment Method:</strong><br>
+                        **** **** **** <?= htmlspecialchars($cardLast4) ?>
+                    </li>
+                <?php endif; ?>
             </ul>
         </div>
 
