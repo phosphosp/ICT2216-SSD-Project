@@ -1,38 +1,73 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
-    <link rel="stylesheet" type="text/css" href="assets/css/bootstrap.css">
-    <link rel="stylesheet" type="text/css" href="assets/css/alimama.css">
-    <script src="assets/js/bootstrap.bundle.min.js"></script>
+    <meta charset="UTF-8">
     <title>Sign up for Alimama</title>
+    <link rel="stylesheet" href="assets/css/bootstrap.css">
+    <link rel="stylesheet" href="assets/css/alimama.css">
+    <script src="assets/js/bootstrap.bundle.min.js"></script>
 </head>
 
 <body>
-    <?php include __DIR__ . '/components/navbar.php'; ?>
-	<form action="/register" method="post">
-		<div class="container">
+<?php include __DIR__ . '/components/navbar.php'; ?>
 
-			<label for="user_name"><b>Username</b></label> <input type="text"
-				placeholder="Enter Username" name="user_name" required> <label
-				for="password"><b>Password</b></label> <input type="password"
-				placeholder="Enter Password" name="password" required> <label
-				for="email"><b>Email</b></label> <input type="text"
-				placeholder="Enter Email" name="email" required> <label
-				for="contactnumber"><b>Contact</b></label> <input type="text"
-				placeholder="Enter Contact" name="contactnumber" required> <br> <br>
-			<input type="submit" value="Register">
-		</div>
-	</form>
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
 
-	<div class="container" style="background-color:#f1f1f1">
-    <span class="psw">Already a user?<a href="/login"> Login here</a></span>
-  </div>
- 
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">Create an Account</h4>
+                </div>
+                <div class="card-body">
+                    <form action="/register" method="post">
 
-    <!-- Optional JavaScript -->
-    <!-- jQuery first, then Popper.js, then Bootstrap JS -->
-    <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.7/umd/popper.min.js" integrity="sha384-UO2eT0CpHqdSJQ6hJty5KVphtPhzWj9WO1clHTMGa3JDZwrnQq4sF86dIHNDz0W1" crossorigin="anonymous"></script>
-    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js" integrity="sha384-JjSmVgyd0p3pXB1rRibZUAYoIIy6OrQ6VrjIEaFf/nJGzIxFDsf4x0xIM+B07jRM" crossorigin="anonymous"></script>
-  </body>
+                        <!-- Username -->
+                        <div class="mb-3">
+                            <label for="user_name" class="form-label"><strong>Username</strong></label>
+                            <input type="text" class="form-control" name="user_name" placeholder="Enter username" required>
+                        </div>
+
+                        <!-- Password -->
+                        <div class="mb-3">
+                            <label for="password" class="form-label"><strong>Password</strong></label>
+                            <input type="password" class="form-control" name="password" placeholder="Enter password" required>
+                            <small class="form-text text-muted">
+                                Must be at least 8 characters with at least 1 uppercase and 1 lowercase letter.
+                            </small>
+                        </div>
+
+                        <!-- Email -->
+                        <div class="mb-3">
+                            <label for="email" class="form-label"><strong>Email</strong></label>
+                            <input type="email" class="form-control" name="email" placeholder="Enter email" required>
+                        </div>
+
+                        <!-- Contact -->
+                        <div class="mb-3">
+                            <label for="contactnumber" class="form-label"><strong>Contact Number</strong></label>
+                            <input type="text" class="form-control" name="contactnumber" placeholder="8-digit phone number" required pattern="\d{8}" title="Must be exactly 8 digits">
+                            <small class="form-text text-muted">
+                                Singapore numbers only (exactly 8 digits, no space).
+                            </small>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success">Register</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card-footer text-center bg-light">
+                    <span>Already a user? <a href="/login">Login here</a></span>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
 <?php include __DIR__ . '/components/footer.php'; ?>
+
+<!-- Optional JS: (Bootstrap 4 fallback libraries removed to prevent conflicts with Bootstrap 5) -->
+</body>
 </html>

@@ -329,35 +329,43 @@ use Alimama\Models\Session;
 
     <!-- Profile Section -->
     <div class="col-md-9">
-      <div class="card shadow-sm">
-        <div class="card-body">
-          <h2 class="card-title mb-4">My Profile</h2>
-          <form action="/userpage" method="POST" enctype="multipart/form-data">
-            <div class="text-center mb-3">
-              <img src="<?= htmlspecialchars($user->getProfilePicUrl() ?: 'https://www.w3schools.com/howto/img_avatar.png') ?>" alt="Profile Picture" class="rounded-circle" style="width: 150px; height: 150px; object-fit: cover;">
-              <input type="file" name="pic" id="pic" class="form-control mt-2 w-50 mx-auto" accept="image/*">
-            </div>
+        <div class="card shadow-sm">
+            <div class="card-body">
+            <h2 class="card-title mb-4">My Profile</h2>
+            <form action="/userpage" method="POST" enctype="multipart/form-data">
+                <div class="text-center mb-3">
+                <img src="<?= htmlspecialchars($user->getProfilePicUrl() ?: 'https://www.w3schools.com/howto/img_avatar.png') ?>" alt="Profile Picture" class="rounded-circle" style="width: 150px; height: 150px; object-fit: cover;">
+                <input type="file" name="pic" id="pic" class="form-control mt-2 w-50 mx-auto" accept="image/*">
+                </div>
 
-            <div class="mb-3">
-              <label for="username" class="form-label">Username</label>
-              <input type="text" name="user_name" id="username" class="form-control" value="<?= htmlspecialchars($user->getUsername()) ?>" required>
-            </div>
+                <div class="mb-3">
+                <label for="username" class="form-label">Username</label>
+                <input type="text" name="user_name" id="username" class="form-control" value="<?= htmlspecialchars($user->getUsername()) ?>" required>
+                </div>
 
-            <div class="mb-3">
-              <label for="email" class="form-label">Email</label>
-              <input type="email" name="email" id="email" class="form-control" value="<?= htmlspecialchars($user->getEmail()) ?>" required>
-            </div>
+                <div class="mb-3">
+                <label for="email" class="form-label">Email</label>
+                <input type="email" name="email" id="email" class="form-control" value="<?= htmlspecialchars($user->getEmail()) ?>" required>
+                <small class="form-text text-muted">Please enter a valid email address.</small>
+                </div>
 
-            <div class="mb-3">
-              <label for="contactnumber" class="form-label">Contact Number</label>
-              <input type="text" name="contactnumber" id="contactnumber" class="form-control" value="<?= htmlspecialchars($user->getContactNumber()) ?>">
-            </div>
+                <div class="mb-3">
+                <label for="contactnumber" class="form-label">Contact Number</label>
+                <input type="text"
+                        name="contactnumber"
+                        id="contactnumber"
+                        class="form-control"
+                        value="<?= htmlspecialchars($user->getContactNumber()) ?>"
+                        pattern="\d{8}"
+                        title="Must be exactly 8 digits">
+                <small class="form-text text-muted">Enter an 8-digit Singapore phone number (e.g. 91234567).</small>
+                </div>
 
-            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
-            <button type="submit" class="btn btn-primary">Update Profile</button>
-          </form>
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
+                <button type="submit" class="btn btn-primary">Update Profile</button>
+            </form>
+            </div>
         </div>
-      </div>
     </div>
     <!-- Modals -->
     <?php

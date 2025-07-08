@@ -11,17 +11,21 @@ use Alimama\Models\Session;
             <div class="modal-body">
                 <input type="hidden" name="user_id" id="user_id" value="<?= htmlspecialchars($user->getid()) ?>">
                 <input type="hidden" name="csrf_token" id="cp_csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
-
+                <!-- Current Password -->
                 <div class="mb-3">
                     <label for="currentPassword" class="form-label">Current Password</label>
                     <input type="password" name="current_password" id="currentPassword" class="form-control" required>
                 </div>
-
+                <!-- New Password -->
                 <div class="mb-3">
                     <label for="newPassword" class="form-label">New Password</label>
                     <input type="password" name="new_password" id="newPassword" class="form-control" required>
+                    <small class="form-text text-muted">
+                        Must be at least <strong>8 characters</strong> and include at least 
+                        <strong>1 uppercase</strong> and <strong>1 lowercase</strong> letter.
+                    </small>
                 </div>
-
+                <!-- Confirm New Password -->
                 <div class="mb-3">
                     <label for="confirmNewPassword" class="form-label">Confirm New Password</label>
                     <input type="password" name="confirm_new_password" id="confirmNewPassword" class="form-control" required>

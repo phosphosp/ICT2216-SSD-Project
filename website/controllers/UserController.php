@@ -23,18 +23,45 @@ class UserController {
     }
 
     public function registerUser() {
-        if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
-            $username = isset($_POST['user_name']) && is_string($_POST['user_name']) ? trim((string)$_POST['user_name']) : '';
-            $email = isset($_POST['email']) && is_string($_POST['email']) ? trim((string)$_POST['email']) : '';
-            $contactnumber = isset($_POST['contactnumber']) && is_string($_POST['contactnumber']) ? trim((string)$_POST['contactnumber']) : '';
-            $password_raw = isset($_POST['password']) && is_string($_POST['password']) ? (string)$_POST['password'] : '';
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $username = trim($_POST['user_name'] ?? '');
+            $email = trim($_POST['email'] ?? '');
+            $contactnumber = trim($_POST['contactnumber'] ?? '');
+            $password_raw = $_POST['password'] ?? '';
             $password = password_hash($password_raw, PASSWORD_DEFAULT);
+
+            // Validate email
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                BaseUI::showError("Invalid email address.");
+                return;
+            }
+
+            // Validate contact number (digits only)
+            if (!ctype_digit($contactnumber) || strlen($contactnumber) !== 8) {
+                BaseUI::showError("Contact number must be exactly 8 digits.");
+                return;
+            }
+
+            // Validate required fields (optional)
+            if ($username === '' || $password_raw === '') {
+                BaseUI::showError("Username and password are required.");
+                return;
+            }
+
+            // Password strength check (min 8 chars, 1 lowercase, 1 uppercase)
+            if (
+                strlen($password_raw) < 8 ||
+                !preg_match('/[a-z]/', $password_raw) ||
+                !preg_match('/[A-Z]/', $password_raw)
+            ) {
+                BaseUI::showError("Password must be at least 8 characters long and include both uppercase and lowercase letters.");
+                return;
+            }
 
             // Create Stripe Customer ID
             $apiKey = getenv('STRIPE_SECRET_KEY') ?: '';
             if (!$apiKey) {
-                http_response_code(500);
-                echo "Stripe secret key not set.";
+                BaseUI::showError("Registration failed.");
                 return;
             }
             Stripe::setApiKey($apiKey);
@@ -42,7 +69,6 @@ class UserController {
                 'email' => $email
             ]);
 
-            // Create user in DB
             try {
                 $stmt = $this->conn->prepare("INSERT INTO user_table (user_name, email, password, contact_number, stripe_id) VALUES (?, ?, ?, ?, ?)");
                 $stmt->bind_param("sssss", $username, $email, $password, $contactnumber, $customer->id);
@@ -52,18 +78,16 @@ class UserController {
             } catch (mysqli_sql_exception $e) {
                 if (strpos($e->getMessage(), 'Duplicate entry') !== false) {
                     BaseUI::showError("That username or email is already taken.");
-                    exit;
                 } else {
-                    BaseUI::showError("Registration failed");
-                    exit;
+                    BaseUI::showError("Registration failed.");
                 }
             }
         } else {
-            // Show registration form using UserPageUI
             UserPageUI::showRegisterForm();
             return;
         }
     }
+
 
     public function loginUser() {
         if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -156,6 +180,28 @@ class UserController {
         $new_username = isset($_POST['user_name']) && is_string($_POST['user_name']) ? trim($_POST['user_name']) : '';
         $new_email = isset($_POST['email']) && is_string($_POST['email']) ? trim($_POST['email']) : '';
         $new_contact = isset($_POST['contactnumber']) && is_string($_POST['contactnumber']) ? trim($_POST['contactnumber']) : '';
+
+        // Validate 8-digit contact number
+        if ($new_contact !== '') {
+            if (!ctype_digit($new_contact) || strlen($new_contact) !== 8) {
+                BaseUI::showError("Contact number must be exactly 8 digits.");
+                exit;
+            }
+            $fields[] = 'contact_number = ?';
+            $types .= 's';
+            $params[] = $new_contact;
+        }
+
+        // Validate email
+        if ($new_email !== '') {
+            if (!filter_var($new_email, FILTER_VALIDATE_EMAIL)) {
+                BaseUI::showError("Invalid email address.");
+                exit;
+            }
+            $fields[] = 'email = ?';
+            $types .= 's';
+            $params[] = $new_email;
+        }
 
         if ($new_username !== '') {
             $fields[] = 'user_name = ?';
@@ -390,19 +436,32 @@ class UserController {
             echo json_encode(["success" => false, "message" => "Unauthorized action."]);
             exit;
         }
-
         if (empty($current_password) || empty($new_password) || empty($confirm_new_password)) {
             http_response_code(400);
             echo json_encode(["success" => false, "message" => "All fields are required."]);
             exit;
         }
-
         if ($new_password !== $confirm_new_password) {
             http_response_code(400);
             echo json_encode(["success" => false, "message" => "New password and confirmation do not match."]);
             exit;
         }
 
+        // Validate new password strength
+        if (
+            strlen($new_password) < 8 ||
+            !preg_match('/[a-z]/', $new_password) ||
+            !preg_match('/[A-Z]/', $new_password)
+        ) {
+            http_response_code(400);
+            echo json_encode([
+                "success" => false,
+                "message" => "Password must be at least 8 characters long and include both uppercase and lowercase letters."
+            ]);
+            exit;
+        }
+
+        // Perform DB query
         $stmt = $this->conn->prepare("SELECT password FROM user_table WHERE user_id = ?");
         $stmt->bind_param("i", $user_id);
         $stmt->execute();
