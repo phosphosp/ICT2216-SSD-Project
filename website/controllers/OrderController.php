@@ -83,15 +83,15 @@ class OrderController {
         }
 
         // Validate CSRF Token
-        $csrf_token = $_POST['csrf_token'] ?? null;
+        $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
         if (!Session::validateCsrfToken($csrf_token)) {
             BaseUI::showError("Invalid CSRF token.");
             return;
         }
 
         // Validate inputs
-        $shipping_address_id = isset($_POST['shipping_address_id']) ? (int)$_POST['shipping_address_id'] : 0;
-        $payment_card_id = isset($_POST['payment_card_id']) ? (int)$_POST['payment_card_id'] : 0;
+        $shipping_address_id = isset($_POST['shipping_address_id']) && is_numeric($_POST['shipping_address_id']) ? (int)$_POST['shipping_address_id'] : 0;
+        $payment_card_id = isset($_POST['payment_card_id']) && is_numeric($_POST['payment_card_id']) ? (int)$_POST['payment_card_id'] : 0;
 
         if ($shipping_address_id <= 0 || $payment_card_id <= 0) {
             BaseUI::showError("Shipping address or payment method not selected.");
@@ -357,7 +357,13 @@ class OrderController {
         $stmt->close();
 
         // Fetch shipping address/card details
-        Stripe::setApiKey(getenv('STRIPE_SECRET_KEY'));
+        $apiKey = getenv('STRIPE_SECRET_KEY') ?: '';
+        if (!$apiKey) {
+            error_log("ERROR: Stripe secret key not set.");
+            http_response_code(500);
+            return;
+        }
+        Stripe::setApiKey($apiKey);
         $cardLast4 = '****'; // Default fallback
         $card_id = $order->getCardId();
         if ($card_id > 0) {
@@ -370,7 +376,8 @@ class OrderController {
                         $payment_method_id = $row['card_number'];
                         try {
                             $paymentMethod = PaymentMethod::retrieve($payment_method_id);
-                            $cardLast4 = $paymentMethod->card->last4;
+                            $card = $paymentMethod->card ?? null;
+                            $cardLast4 = ($card && isset($card->last4)) ? $card->last4 : '????';
                         } catch (\Stripe\Exception\ApiErrorException $e) {
                             error_log("Stripe error: " . $e->getMessage());
                             $cardLast4 = '????';

@@ -23,11 +23,11 @@ class UserController {
     }
 
     public function registerUser() {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $username = trim($_POST['user_name'] ?? '');
-            $email = trim($_POST['email'] ?? '');
-            $contactnumber = trim($_POST['contactnumber'] ?? '');
-            $password_raw = $_POST['password'] ?? '';
+        if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+            $username = isset($_POST['user_name']) && is_string($_POST['user_name']) ? trim((string)$_POST['user_name']) : '';
+            $email = isset($_POST['email']) && is_string($_POST['email']) ? trim((string)$_POST['email']) : '';
+            $contactnumber = isset($_POST['contactnumber']) && is_string($_POST['contactnumber']) ? trim((string)$_POST['contactnumber']) : '';
+            $password_raw = isset($_POST['password']) && is_string($_POST['password']) ? (string)$_POST['password'] : '';
             $password = password_hash($password_raw, PASSWORD_DEFAULT);
 
             // Validate email

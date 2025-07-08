@@ -59,7 +59,12 @@ class CartController {
         $stmt->close();
 
         // Fetch payment methods
-        $stripeKey = getenv('STRIPE_SECRET_KEY');
+        $stripeKey = getenv('STRIPE_SECRET_KEY') ?: '';
+        if (!$stripeKey) {
+            http_response_code(500);
+            echo "Stripe secret key not set.";
+            return;
+        }
         \Stripe\Stripe::setApiKey($stripeKey);
 
         $stmt = $conn->prepare("SELECT * FROM credit_card_table WHERE user_id = ?");
@@ -72,7 +77,8 @@ class CartController {
             try {
                 // Fetch last 4 digit from Stripe method id
                 $paymentMethod = \Stripe\PaymentMethod::retrieve($row['card_number']);
-                $last4 = $paymentMethod->card->last4;
+                $card = $paymentMethod->card ?? null;
+                $last4 = ($card && isset($card->last4)) ? $card->last4 : '????';
                 $row['card_number'] = '**** **** **** ' . $last4;
             } catch (\Stripe\Exception\ApiErrorException $e) {
                 // fallback if Stripe fails
