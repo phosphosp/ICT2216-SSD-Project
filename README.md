@@ -5,14 +5,14 @@
 **Lab Group Number:** P1-31
 | Name | Student ID | GitHub |
 |---|---|---|
-| Jonathan Goh | 2301792 | [@]() |
+| Jonathan Goh | 2301792 | [@Jonathan](https://github.com/Jongohzh) |
 | Cornelius Fam Kai Rui | 2301868 | [@Cornelius](https://github.com/phosphosp) |
 | Tay Kai Xuan | 2301880 | [@KaiXuan](https://github.com/k-x-18) |
-| Chia Wen Ming Micah | 2103312 | [@]() |
+| Chia Wen Ming Micah | 2103312 | [@Micah](https://github.com/mycaaz) |
 | Lim Jun Wei Fabian | 2103295 | [@Fabian](https://github.com/fabian-l24) |
-| Ong Wei Qiang | 2103304 | [@]() |
+| Ong Wei Qiang | 2103304 | [@WeiQiang](https://github.com/Arcralius) |
 | Che Jing Peng Ivan | 2103291 | [@Ivan](https://github.com/slymice) |
-| Joel Chan Wen Jun | 2301874 | [@]() |
+| Joel Chan Wen Jun | 2301874 | [@Joel](https://github.com/JoelChan10) |
 
 ## Overview
 TBA
