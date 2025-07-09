@@ -50,7 +50,7 @@ CREATE TABLE `credit_card_table` (
   `user_id` int NOT NULL,
   `card_type` varchar(255) DEFAULT NULL,
   `card_name` varchar(255) DEFAULT NULL,
-  `card_number` varchar(16) DEFAULT NULL,
+  `card_number` varchar(255) DEFAULT NULL,
   `card_expiry` varchar(5) DEFAULT NULL,
   PRIMARY KEY (`card_id`),
   KEY `credit_card_table_ibfk_1_idx` (`user_id`),
@@ -183,6 +183,7 @@ CREATE TABLE `shipping_address_table` (
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `user_table` (
   `user_id` int NOT NULL AUTO_INCREMENT,
+  `stripe_id` varchar(255) NOT NULL,
   `user_name` varchar(50) NOT NULL,
   `password` varchar(255) NOT NULL,
   `email` varchar(255) NOT NULL,
