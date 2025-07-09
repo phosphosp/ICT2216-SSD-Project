@@ -86,7 +86,11 @@ Session::start();
                 <h1 class="mb-2"><?= htmlspecialchars($product->getProductName()) ?></h1>
                 <h3 class="text-success mb-3">SGD$<?= number_format($product->getProductPrice(), 2) ?></h3>
                 <p class="text-muted">Uploaded by <strong><?= htmlspecialchars($product->getUsername()) ?></strong></p>
-                <p class="text-muted">Only <strong><?= htmlspecialchars((string)$product->getProductInventory()) ?></strong> left!</p>
+                <?php if ($product->getProductInventory() == 0): ?>
+                    <p class="text-danger"><strong>Out of Stock!</strong></p>
+                <?php else: ?>
+                    <p class="text-muted">Only <strong><?= htmlspecialchars((string)$product->getProductInventory()) ?></strong> left!</p>
+                <?php endif; ?>
                 <p><?= nl2br(htmlspecialchars($product->getProductDescription())) ?></p>
 
                 <!-- Buttons -->
@@ -217,7 +221,7 @@ Session::start();
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Inventory</label>
-                    <input type="number" id="edit_product_inventory" class="form-control" value="<?= $product->getProductInventory() ?>" required>
+                    <input type="number" id="edit_product_inventory" class="form-control" value="<?= $product->getProductInventory() ?>" required min="0">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Replace Product Image</label>

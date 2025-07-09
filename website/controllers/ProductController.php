@@ -48,7 +48,7 @@ class ProductController {
         // Check if all fields are there
         $requiredFields = ['product_name', 'product_description', 'product_price', 'product_inventory'];
         foreach ($requiredFields as $field) {
-            if (empty($_POST[$field])) {
+            if (!isset($_POST[$field])) {
                 BaseUI::showBadRequest("Missing required field: $field");
             }
         }
@@ -62,6 +62,10 @@ class ProductController {
         $inventory = isset($_POST['product_inventory']) && is_numeric($_POST['product_inventory']) ? (int)$_POST['product_inventory'] : 0;
         $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
 
+        if ($inventory < 0) {
+            BaseUI::showBadRequest("Inventory cannot be negative.");
+            exit;
+        }
 
         // Validate CSRF Token
         if (!Session::validateCsrfToken($csrf_token)) {
@@ -169,7 +173,7 @@ class ProductController {
         // Ensure required fields are set
         $required = ['product_id', 'product_name', 'product_price', 'product_description', 'product_inventory'];
         foreach ($required as $field) {
-            if (empty($_POST[$field])) {
+            if (!isset($_POST[$field])) {
                 BaseUI::showBadRequest("Missing required field: $field");
             }
         }
@@ -180,6 +184,11 @@ class ProductController {
         $product_price = isset($_POST['product_price']) && is_numeric($_POST['product_price']) ? (float)$_POST['product_price'] : 0.0;
         $product_inventory = isset($_POST['product_inventory']) && is_numeric($_POST['product_inventory']) ? (int)$_POST['product_inventory'] : 0;
         $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
+
+        if ($product_inventory < 0) {
+            BaseUI::showBadRequest("Inventory cannot be negative.");
+            exit;
+        }
 
         // Validate CSRF Token
         if (!Session::validateCsrfToken($csrf_token)) {
