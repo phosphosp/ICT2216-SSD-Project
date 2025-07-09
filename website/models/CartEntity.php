@@ -39,7 +39,7 @@ class CartEntity {
         return $this->product_name;
     }
 
-    public function getProductPrice(): string {
+    public function getProductPrice(): float {
         return $this->product_price;
     }
 }

@@ -84,12 +84,13 @@ Session::start(); // start session
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Inventory</label>
-                            <input type="number" name="product_inventory" class="form-control" required>
+                            <input type="number" name="product_inventory" class="form-control" required min="0">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Product Image</label>
                             <input type="file" name="product_pic" accept="image/*" class="form-control" required>
                         </div>
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                     </div>
                 </div>
                 <div class="modal-footer">

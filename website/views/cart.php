@@ -43,14 +43,17 @@ Session::start();
                                 <?= $item->getProductQuantity() /* */?>
                                 <form action="/cart/decrement" method="post" class="ms-2">
                                     <input type="hidden" name="product_id" value="<?= $item->getProductId() /* */?>">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                                     <button type="submit" class="btn btn-sm btn-outline-secondary" title="Reduce quantity">−</button>
                                 </form>
                                 <form action="/cart/increment" method="post">
                                     <input type="hidden" name="product_id" value="<?= $item->getProductId() /* */?>">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                                     <button type="submit" class="btn btn-sm btn-outline-secondary" title="Increase quantity">+</button>
                                 </form>
                                 <form action="/cart/delete" method="post" class="ms-2">
                                     <input type="hidden" name="product_id" value="<?= $item->getProductId() /* */?>">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove item">🗑️</button>
                                 </form>
                                 </div>
@@ -68,6 +71,7 @@ Session::start();
                 </table>
 
                 <form id="checkoutForm" method="post" action="/checkout/process">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                     <div class="card mb-4">
                         <div class="card-header bg-light">
                             <strong>Shipping Address</strong>
@@ -104,14 +108,11 @@ Session::start();
                             </div>
                             <?php else: /* */?>
                             <?php foreach ($paymentEntities as $payment): /* */?>
-                                <?php
-                                $last4 = substr($payment->getCardNumber(), -4);
-                                ?>
                                 <div class="form-check mb-3">
                                 <input class="form-check-input" type="radio" name="payment_card_id" id="card<?= $payment->getCardId() /* */?>" value="<?= $payment->getCardId() /* */?>" required>
                                 <label class="form-check-label" for="card<?= $payment->getCardId() /* */?>">
                                     <strong><?= htmlspecialchars($payment->getCardName()) /* */?></strong><br>
-                                    <?= htmlspecialchars($payment->getCardType()) /* */?> **** **** **** <?= htmlspecialchars($last4) /* */?><br>
+                                    <?= htmlspecialchars($payment->getCardType()) /* */?> <?= htmlspecialchars($payment->getCardNumber()) /* */?><br>
                                     Exp: <?= htmlspecialchars($payment->getCardExpiry()) /* */?>
                                 </label>
                                 </div>

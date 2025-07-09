@@ -41,7 +41,7 @@ class CartController {
         while ($row = $result->fetch_assoc()) {
             $entity = new CartEntity($row);
             $cartItems[] = $entity;
-            $totalPrice += $entity->getProductPrice() * $entity->getProductQuantity();
+            $totalPrice += (float) $entity->getProductPrice() * (float) $entity->getProductQuantity();
         }
         $stmt->close();
 
@@ -59,12 +59,32 @@ class CartController {
         $stmt->close();
 
         // Fetch payment methods
+        $stripeKey = getenv('STRIPE_SECRET_KEY') ?: '';
+        if (!$stripeKey) {
+            http_response_code(500);
+            echo "Stripe secret key not set.";
+            return;
+        }
+        \Stripe\Stripe::setApiKey($stripeKey);
+
         $stmt = $conn->prepare("SELECT * FROM credit_card_table WHERE user_id = ?");
         $stmt->bind_param("i", $user_id);
         $stmt->execute();
         $paymentResult = $stmt->get_result();
         $paymentEntities = [];
+
         while ($row = $paymentResult->fetch_assoc()) {
+            try {
+                // Fetch last 4 digit from Stripe method id
+                $paymentMethod = \Stripe\PaymentMethod::retrieve($row['card_number']);
+                $card = $paymentMethod->card ?? null;
+                $last4 = ($card && isset($card->last4)) ? $card->last4 : '????';
+                $row['card_number'] = '**** **** **** ' . $last4;
+            } catch (\Stripe\Exception\ApiErrorException $e) {
+                // fallback if Stripe fails
+                $row['card_number'] = '**** **** **** ????';
+            }
+
             $paymentEntities[] = new PaymentEntity($row);
         }
         $stmt->close();
@@ -87,6 +107,13 @@ class CartController {
             return;
         }
 
+        // Validate CSRF Token
+        $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
+        }
+
         $product_id = (int) $_POST['product_id'];
         $user_id = Session::get('user_id');
         $conn = DB::getConnection();
@@ -95,11 +122,12 @@ class CartController {
         $invCheck = $conn->prepare("SELECT product_inventory FROM product_table WHERE product_id = ?");
         $invCheck->bind_param("i", $product_id);
         $invCheck->execute();
+        $inventory = null;
         $invCheck->bind_result($inventory);
         $invCheck->fetch();
         $invCheck->close();
 
-        if ($inventory <= 0) {
+        if ($inventory === null || $inventory <= 0) {
             Session::set('flash_success', "This product is out of stock.");
             BaseUI::redirectTo($_SERVER['HTTP_REFERER'] ?? '/products');
             return;
@@ -113,6 +141,7 @@ class CartController {
 
         if ($check->num_rows > 0) {
             // Already in cart — increment quantity
+            $currentQty = 0;
             $check->bind_result($currentQty);
             $check->fetch();
             $newQty = $currentQty + 1;
@@ -156,6 +185,13 @@ class CartController {
             return;
         }
 
+        // Validate CSRF Token
+        $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
+        }
+
         $product_id = (int) $_POST['product_id'];
         $user_id = Session::get('user_id');
         $conn = DB::getConnection();
@@ -168,15 +204,16 @@ class CartController {
 
         if ($stmt->num_rows === 0) {
             $stmt->close();
-            BaseUI::showNotFound("Item not found in cart.");
+            BaseUI::showError("Item not found in cart.");
             return;
         }
 
+        $currentQty = 0;
         $stmt->bind_result($currentQty);
         $stmt->fetch();
         $stmt->close();
 
-        if ($currentQty > 1) {
+        if ((int) $currentQty > 1) {
             // Decrease quantity
             $update = $conn->prepare("UPDATE cart_table SET product_quantity = product_quantity - 1 WHERE user_id = ? AND product_id = ?");
             $update->bind_param("ii", $user_id, $product_id);
@@ -210,6 +247,13 @@ class CartController {
             return;
         }
 
+        // Validate CSRF Token
+        $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
+        }
+
         $product_id = (int) $_POST['product_id'];
         $user_id = Session::get('user_id');
         $conn = DB::getConnection();
@@ -228,9 +272,11 @@ class CartController {
         // Validate if item is available
         if ($stmt->num_rows === 0) {
             $stmt->close();
-            BaseUI::showNotFound("Item not found in cart.");
+            BaseUI::showError("Item not found in cart.");
             return;
         }
+        $currentQty = 0;
+        $maxStock = 0;
         $stmt->bind_result($currentQty, $maxStock);
         $stmt->fetch();
         $stmt->close();
@@ -278,6 +324,13 @@ class CartController {
         if (!isset($_POST['product_id']) || !is_numeric($_POST['product_id'])) {
             BaseUI::showBadRequest("Invalid product ID.");
             return;
+        }
+
+        // Validate CSRF Token
+        $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
         }
 
         $product_id = (int) $_POST['product_id'];

@@ -1,26 +1,56 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
-    <link rel="stylesheet" type="text/css" href="assets/css/bootstrap.css">
-    <link rel="stylesheet" type="text/css" href="assets/css/alimama.css">
-    <script src="assets/js/bootstrap.bundle.min.js"></script>
+    <meta charset="UTF-8">
     <title>Login</title>
+    <link rel="stylesheet" href="assets/css/bootstrap.css">
+    <link rel="stylesheet" href="assets/css/alimama.css">
+    <script src="assets/js/bootstrap.bundle.min.js"></script>
 </head>
 
 <body>
-    <?php include __DIR__ . '/components/navbar.php'; ?>
-        <form method="post" action="login">
-            <div class="container" >
-                <label for="user_name"><b>Username</b></label>
-                <input type="text" placeholder="Enter Username" name="user_name" required>
-                <label for="password"><b>Password</b></label>
-                <input type="password" placeholder="Enter Password" name="password" required>
-                <br> <br>
-                <input type="submit" value="Login">
-                <label>
-                <input type="checkbox" checked="checked" name="remember"> Remember me
-                </label>
+<?php include __DIR__ . '/components/navbar.php'; ?>
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">Login to Your Account</h4>
+                </div>
+
+                <div class="card-body">
+                    <form method="post" action="/login">
+
+                        <!-- Username -->
+                        <div class="mb-3">
+                            <label for="user_name" class="form-label"><strong>Username</strong></label>
+                            <input type="text" class="form-control" name="user_name" placeholder="Enter username" required>
+                        </div>
+
+                        <!-- Password -->
+                        <div class="mb-3">
+                            <label for="password" class="form-label"><strong>Password</strong></label>
+                            <input type="password" class="form-control" name="password" placeholder="Enter password" required>
+                        </div>
+
+                        <!-- Submit button -->
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success">Login</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card-footer text-center bg-light">
+                    <span>New here? <a href="/register">Create an account</a></span>
+                </div>
             </div>
-        </form>
-</body>
+
+        </div>
+    </div>
+</div>
+
 <?php include __DIR__ . '/components/footer.php'; ?>
+</body>
 </html>

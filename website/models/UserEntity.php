@@ -30,7 +30,7 @@ class UserEntity {
         return $this->email;
     }
 
-    public function getContactNumber(): string {
+    public function getContactNumber(): ?int {
         return $this->contactNumber;
     }
 

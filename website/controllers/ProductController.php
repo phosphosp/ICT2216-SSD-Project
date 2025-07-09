@@ -48,7 +48,7 @@ class ProductController {
         // Check if all fields are there
         $requiredFields = ['product_name', 'product_description', 'product_price', 'product_inventory'];
         foreach ($requiredFields as $field) {
-            if (empty($_POST[$field])) {
+            if (!isset($_POST[$field])) {
                 BaseUI::showBadRequest("Missing required field: $field");
             }
         }
@@ -56,18 +56,61 @@ class ProductController {
             BaseUI::showBadRequest("Product image is required.");
         }
         $user_id = $_SESSION['user_id'];
-        $name = trim($_POST['product_name']);
-        $desc = trim($_POST['product_description']);
-        $price = floatval($_POST['product_price']);
-        $inventory = intval($_POST['product_inventory']);
+        $name = isset($_POST['product_name']) && is_string($_POST['product_name']) ? trim($_POST['product_name']) : '';
+        $desc = isset($_POST['product_description']) && is_string($_POST['product_description']) ? trim($_POST['product_description']) : '';
+        $price = isset($_POST['product_price']) && is_numeric($_POST['product_price']) ? (float)$_POST['product_price'] : 0.0;
+        $inventory = isset($_POST['product_inventory']) && is_numeric($_POST['product_inventory']) ? (int)$_POST['product_inventory'] : 0;
+        $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
+
+        if ($inventory < 0) {
+            BaseUI::showBadRequest("Inventory cannot be negative.");
+            exit;
+        }
+
+        if ($price < 0) {
+            BaseUI::showBadRequest("Price cannot be negative.");
+            exit;
+        }
+
+        // Validate CSRF Token
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
+        }
 
         // Handle file upload
         $pic_path = '';
         if (isset($_FILES['product_pic']) && $_FILES['product_pic']['error'] === UPLOAD_ERR_OK) {
-            $ext = pathinfo($_FILES['product_pic']['name'], PATHINFO_EXTENSION);
-            $uuid = bin2hex(random_bytes(16)); // generate a UUID-like string
-            $pic_path = "assets/productpic/{$uuid}." . strtolower($ext);
-            move_uploaded_file($_FILES['product_pic']['tmp_name'], __DIR__ . '/../' . $pic_path);
+            // Allowed extensions and MIME types
+            $allowed_extensions = ['jpg', 'jpeg', 'png'];
+            $allowed_mime_types = ['image/jpeg', 'image/png'];
+            // Get and validate extension
+            $ext = strtolower(pathinfo($_FILES['product_pic']['name'], PATHINFO_EXTENSION));
+            if (!in_array($ext, $allowed_extensions)) {
+                BaseUI::showError("Invalid file extension.");
+                exit;
+            }
+            // Validate MIME type from file content
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
+            $mime = $finfo->file($_FILES['product_pic']['tmp_name']);
+            if (!in_array($mime, $allowed_mime_types)) {
+                BaseUI::showError("Invalid file extension.");
+                exit;
+            }
+            // Validate actual image content
+            if (!getimagesize($_FILES['product_pic']['tmp_name'])) {
+                BaseUI::showError("Invalid file extension.");
+                exit;
+            }
+            // Generate UUID-based filename
+            $uuid = bin2hex(random_bytes(16));
+            $pic_path = "assets/productpic/{$uuid}.$ext";
+            $destination = __DIR__ . '/../' . $pic_path;
+            // Move file
+            if (!move_uploaded_file($_FILES['product_pic']['tmp_name'], $destination)) {
+                BaseUI::showError("Failed to upload image.");
+                exit;
+            }
         }
 
         $conn = DB::getConnection();
@@ -82,11 +125,13 @@ class ProductController {
     public function getProductDetails() {
         Session::start();
 
-        if (!isset($_GET['product_id']) || !is_numeric($_GET['product_id'])) {
+        $product_id = isset($_GET['product_id']) && is_numeric($_GET['product_id']) ? (int)$_GET['product_id'] : 0;
+
+        if ($product_id <= 0) {
             BaseUI::showBadRequest("Invalid product ID.");
+            return;
         }
 
-        $product_id = intval($_GET['product_id']);
         $conn = DB::getConnection();
 
         // Fetch product details
@@ -99,9 +144,9 @@ class ProductController {
         $result = $stmt->get_result();
 
         if ($result->num_rows === 0) {
-            BaseUI::showNotFound("Product not found.");
+            BaseUI::showError("Product not found.");
         }
-        $product = new \Alimama\Models\ProductEntity($result->fetch_assoc());
+        $product = new ProductEntity($result->fetch_assoc());
         $stmt->close();
 
         // Fetch reviews for the product
@@ -133,16 +178,28 @@ class ProductController {
         // Ensure required fields are set
         $required = ['product_id', 'product_name', 'product_price', 'product_description', 'product_inventory'];
         foreach ($required as $field) {
-            if (empty($_POST[$field])) {
+            if (!isset($_POST[$field])) {
                 BaseUI::showBadRequest("Missing required field: $field");
             }
         }
 
-        $product_id = (int) $_POST['product_id'];
-        $product_name = trim($_POST['product_name']);
-        $product_price = (float) $_POST['product_price'];
-        $product_description = trim($_POST['product_description']);
-        $product_inventory = (int) $_POST['product_inventory'];
+        $product_id = isset($_POST['product_id']) && is_numeric($_POST['product_id']) ? (int)$_POST['product_id'] : 0;
+        $product_name = isset($_POST['product_name']) && is_string($_POST['product_name']) ? trim($_POST['product_name']) : '';
+        $product_description = isset($_POST['product_description']) && is_string($_POST['product_description']) ? trim($_POST['product_description']) : '';
+        $product_price = isset($_POST['product_price']) && is_numeric($_POST['product_price']) ? (float)$_POST['product_price'] : 0.0;
+        $product_inventory = isset($_POST['product_inventory']) && is_numeric($_POST['product_inventory']) ? (int)$_POST['product_inventory'] : 0;
+        $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
+
+        if ($product_inventory < 0) {
+            BaseUI::showBadRequest("Inventory cannot be negative.");
+            exit;
+        }
+
+        // Validate CSRF Token
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
+        }
 
         $conn = DB::getConnection();
 
@@ -153,7 +210,7 @@ class ProductController {
         $checkResult = $checkStmt->get_result();
 
         if ($checkResult->num_rows === 0) {
-            BaseUI::showNotFound("Product not found.");
+            BaseUI::showError("Product not found.");
         }
 
         $product = $checkResult->fetch_assoc();
@@ -164,14 +221,40 @@ class ProductController {
         // Handle image upload (if product_pic is present)
         $pic_path = null;
         if (isset($_FILES['product_pic']) && $_FILES['product_pic']['error'] === UPLOAD_ERR_OK) {
-            $ext = pathinfo($_FILES['product_pic']['name'], PATHINFO_EXTENSION);
+            $allowed_extensions = ['jpg', 'jpeg', 'png'];
+            $allowed_mime_types = ['image/jpeg', 'image/png'];
+            $ext = strtolower(pathinfo($_FILES['product_pic']['name'], PATHINFO_EXTENSION));
+            if (!in_array($ext, $allowed_extensions)) {
+                BaseUI::showError("Invalid file extension.");
+                exit;
+            }
+
+            // Validate MIME type
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
+            $mime = $finfo->file($_FILES['product_pic']['tmp_name']);
+            if (!in_array($mime, $allowed_mime_types)) {
+                BaseUI::showError("Invalid file extension.");
+                exit;
+            }
+
+            // Check real image content
+            if (!getimagesize($_FILES['product_pic']['tmp_name'])) {
+                BaseUI::showError("Invalid file extension.");
+                exit;
+            }
+
+            // Generate random filename and build path
             $uuid = bin2hex(random_bytes(16));
-            $pic_path = "assets/productpic/$uuid." . strtolower($ext);
+            $pic_path = "assets/productpic/$uuid.$ext";
             $destination = __DIR__ . '/../' . $pic_path;
 
             if (!move_uploaded_file($_FILES['product_pic']['tmp_name'], $destination)) {
                 BaseUI::showError("Failed to upload image.");
+                exit;
             }
+
+            // Optional: set file permissions
+            chmod($destination, 0644);
         }
 
         // Build query dynamically based on image presence
@@ -197,8 +280,29 @@ class ProductController {
             BaseUI::showUnauthorized();
         }
 
-        $input = json_decode(file_get_contents('php://input'), true);
-        $product_id = $input['product_id'] ?? null;
+        $rawInput = file_get_contents('php://input');
+
+        if ($rawInput === false) {
+            http_response_code(400);
+            echo "Failed to read input.";
+            return;
+        }
+
+        $data = json_decode($rawInput, true);
+        if (!is_array($data)) {
+            http_response_code(400);
+            echo "Invalid JSON input.";
+            return;
+        }
+
+        $product_id = $data['product_id'] ?? null;
+        $csrf_token = isset($data['csrf_token']) && is_string($data['csrf_token']) ? $data['csrf_token'] : null;
+
+        // Validate CSRF Token
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            exit;
+        }
 
         if (!$product_id || !is_numeric($product_id)) {
             BaseUI::showBadRequest("Invalid product ID.");
@@ -237,7 +341,7 @@ class ProductController {
     public function searchProducts() {
         Session::start();
 
-        $search_query = isset($_GET['search_query']) ? trim($_GET['search_query']) : '';
+        $search_query = isset($_GET['search_query']) && is_string($_GET['search_query']) ? trim($_GET['search_query']) : '';
         
         if (empty($search_query)) {
             // If no search query, show all products
@@ -275,13 +379,6 @@ class ProductController {
 
     //Get main page products (For main page)
     public function getMainPageProducts() {
-        Session::start();
-
-        if (!Session::isLoggedIn()) {
-            header('Location: /login');
-            exit;
-        }
-
         $conn = DB::getConnection();
         //Get All Prods
         $stmt = $conn->prepare("

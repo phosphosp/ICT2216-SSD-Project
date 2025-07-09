@@ -1,6 +1,11 @@
 <?php
 use Alimama\Models\DB;
 use Alimama\Models\Session;
+
+/** @psalm-suppress UnnecessaryVarAnnotation */
+/** @var \Alimama\Models\ProductEntity $product */
+/** @var \Alimama\Models\ReviewEntity[] $reviews */
+
 Session::start();
 ?>
 <html>
@@ -20,6 +25,7 @@ Session::start();
             formData.append('product_price', document.getElementById('edit_product_price').value);
             formData.append('product_description', document.getElementById('edit_product_description').value);
             formData.append('product_inventory', document.getElementById('edit_product_inventory').value);
+            formData.append('csrf_token', document.getElementById('csrf_token').value);
             
             // Append file (only if selected)
             const fileInput = document.getElementById('edit_product_pic');
@@ -45,13 +51,14 @@ Session::start();
             event.preventDefault();
 
             const id = document.getElementById('delete_product_id').value;
+            const csrf_token = document.getElementById('csrf_token').value;
 
             fetch('/product-details', {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ product_id: id })
+                body: JSON.stringify({ product_id: id, csrf_token: csrf_token })
             }).then(res => {
                 if (res.ok) {
                     window.location.href = '/products';
@@ -79,21 +86,34 @@ Session::start();
                 <h1 class="mb-2"><?= htmlspecialchars($product->getProductName()) ?></h1>
                 <h3 class="text-success mb-3">SGD$<?= number_format($product->getProductPrice(), 2) ?></h3>
                 <p class="text-muted">Uploaded by <strong><?= htmlspecialchars($product->getUsername()) ?></strong></p>
-                <p class="text-muted">Only <strong><?= htmlspecialchars($product->getProductInventory()) ?></strong> left!</p>
+                <?php if ($product->getProductInventory() == 0): ?>
+                    <p class="text-danger"><strong>Out of Stock!</strong></p>
+                <?php else: ?>
+                    <p class="text-muted">Only <strong><?= htmlspecialchars((string)$product->getProductInventory()) ?></strong> left!</p>
+                <?php endif; ?>
                 <p><?= nl2br(htmlspecialchars($product->getProductDescription())) ?></p>
 
                 <!-- Buttons -->
-                <div class="d-flex flex-wrap gap-2 mt-4">
+                <div class="row row-cols-auto g-2 mt-4">
                     <?php if (Session::get('user_name') === $product->getUsername()): ?>
-                        <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteProductModal">Delete Item</button>
-                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#editProductModal">Edit Item</button>
+                        <div class="col">
+                            <button class="btn btn-danger w-100" style="min-width: 140px;" data-bs-toggle="modal" data-bs-target="#deleteProductModal">Delete Item</button>
+                        </div>
+                        <div class="col">
+                            <button class="btn btn-primary w-100" style="min-width: 140px;" data-bs-toggle="modal" data-bs-target="#editProductModal">Edit Item</button>
+                        </div>
                     <?php endif; ?>
 
                     <?php if (Session::isLoggedIn()): ?>
-                        <form action="/cart" method="post">
-                            <input type="hidden" name="product_id" value="<?= $product->getProductId() ?>">
-                            <button class="btn btn-info"><i class="fas fa-cart-plus"></i> Add to cart</button>
-                        </form>
+                        <div class="col">
+                            <form action="/cart" method="post">
+                                <input type="hidden" name="product_id" value="<?= $product->getProductId() ?>">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
+                                <button class="btn btn-info w-100" style="min-width: 140px;">
+                                    <i class="fas fa-cart-plus"></i> Add to cart
+                                </button>
+                            </form>
+                        </div>
                     <?php endif; ?>
                 </div>
             </div>
@@ -104,9 +124,10 @@ Session::start();
     <h2 class="mb-4 text-center">User Reviews</h2>
 
     <!-- Review Form -->
-    <?php if (\Alimama\Models\Session::isLoggedIn()): ?>
+    <?php if (Session::isLoggedIn() && $product->getUserId() !== Session::get('user_id')): ?>
         <form method="POST" action="/reviews/add" class="mb-4">
-            <input type="hidden" name="product_id" value="<?= htmlspecialchars($product->getProductId()) ?>">
+            <input type="hidden" name="product_id" value="<?= htmlspecialchars((string)$product->getProductId()) ?>">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
             <div class="mb-3">
                 <textarea name="review" class="form-control" placeholder="Enter your review..." rows="4" required></textarea>
             </div>
@@ -122,15 +143,16 @@ Session::start();
                     <p class="card-text"><?= htmlspecialchars($review->getReview()) ?></p>
                     <p class="card-text text-muted">
                         By <strong><?= htmlspecialchars($review->getUsername()) ?></strong>
-                        on <?= htmlspecialchars(date("F j, Y, g:i a", strtotime($review->getCreatedAt()))) ?>
+                        on <?= htmlspecialchars(($timestamp = strtotime($review->getCreatedAt())) !== false ? date("F j, Y, g:i a", $timestamp) : 'Unknown date') ?>
                     </p>
 
-                    <?php if (\Alimama\Models\Session::get('user_id') === $review->getUserId()): ?>
-                        <div class="d-flex gap-2">
+                    <?php if (Session::get('user_id') === $review->getUserId()): ?>
+                        <div class="d-flex gap-2 align-items-center">
                             <!-- Delete Form -->
-                            <form method="POST" action="/reviews/delete" onsubmit="return confirm('Are you sure you want to delete this review?');">
+                            <form method="POST" action="/reviews/delete" class="m-0 p-0" onsubmit="return confirm('Are you sure you want to delete this review?');">
                                 <input type="hidden" name="review_id" value="<?= $review->getReviewId() ?>">
-                                <input type="hidden" name="product_id" value="<?= htmlspecialchars($product->getProductId()) ?>">
+                                <input type="hidden" name="product_id" value="<?= htmlspecialchars((string)$product->getProductId()) ?>">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                                 <button class="btn btn-sm btn-danger">Delete</button>
                             </form>
 
@@ -146,6 +168,7 @@ Session::start();
                                 <form method="POST" action="/reviews/edit">
                                     <input type="hidden" name="review_id" value="<?= $review->getReviewId() ?>">
                                     <input type="hidden" name="product_id" value="<?= $review->getProductId() ?>">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                                     <div class="modal-content">
                                         <div class="modal-header">
                                             <h5 class="modal-title" id="editReviewModalLabel<?= $review->getReviewId() ?>">Edit Review</h5>
@@ -198,12 +221,13 @@ Session::start();
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Inventory</label>
-                    <input type="number" id="edit_product_inventory" class="form-control" value="<?= $product->getProductInventory() ?>" required>
+                    <input type="number" id="edit_product_inventory" class="form-control" value="<?= $product->getProductInventory() ?>" required min="0">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Replace Product Image</label>
                     <input type="file" id="edit_product_pic" accept="image/*" class="form-control">
                 </div>
+                <input type="hidden" name="csrf_token" id="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
                 </div>
 
                 <div class="modal-footer">

@@ -8,6 +8,9 @@ use Alimama\Models\Session;
 use Alimama\Models\OrderEntity;
 use Alimama\Models\OrderItemEntity;
 use Alimama\Models\CartItemEntity;
+use Alimama\Models\ShippingEntity;
+use Stripe\Stripe;
+use Stripe\PaymentMethod;
 
 class OrderController {
     /**
@@ -26,7 +29,7 @@ class OrderController {
 
         if (!$conn) {
             error_log("ERROR: getMyOrders - Database connection failed.");
-            BaseUI::showError("Database connection error. Please try again later.");
+            BaseUI::showError("Database error.");
             return;
         }
 
@@ -35,21 +38,21 @@ class OrderController {
 
         if ($stmt === false) {
             error_log("ERROR: getMyOrders - prepare() failed: " . $conn->error);
-            BaseUI::showError("Failed to prepare orders query.");
+            BaseUI::showError("Database error.");
             return;
         }
 
         $bind_success = $stmt->bind_param("i", $user_id);
         if ($bind_success === false) {
             error_log("ERROR: getMyOrders - bind_param() failed: " . $stmt->error);
-            BaseUI::showError("Failed to bind parameters for orders query.");
+            BaseUI::showError("Database error.");
             return;
         }
 
         $exec_success = $stmt->execute();
         if ($exec_success === false) {
             error_log("ERROR: getMyOrders - execute() failed: " . $stmt->error);
-            BaseUI::showError("Failed to execute orders query.");
+            BaseUI::showError("Database error.");
             return;
         }
 
@@ -79,14 +82,50 @@ class OrderController {
             return;
         }
 
+        // Validate CSRF Token
+        $csrf_token = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError("Invalid CSRF token.");
+            return;
+        }
+
+        // Validate inputs
+        $shipping_address_id = isset($_POST['shipping_address_id']) && is_numeric($_POST['shipping_address_id']) ? (int)$_POST['shipping_address_id'] : 0;
+        $payment_card_id = isset($_POST['payment_card_id']) && is_numeric($_POST['payment_card_id']) ? (int)$_POST['payment_card_id'] : 0;
+
+        if ($shipping_address_id <= 0 || $payment_card_id <= 0) {
+            BaseUI::showError("Shipping address or payment method not selected.");
+            return;
+        }
+
         $user_id = Session::get('user_id');
         $conn = DB::getConnection();
 
         if (!$conn) {
             error_log("ERROR: createOrder - Database connection failed.");
-            BaseUI::showError("Database connection error. Please try again later.");
+            BaseUI::showError("Database error.");
             return;
         }
+
+        // Validate ownership of shipping address and payment method
+        $stmt = $conn->prepare("SELECT address_id FROM shipping_address_table WHERE address_id = ? AND user_id = ?");
+        $stmt->bind_param("ii", $shipping_address_id, $user_id);
+        $stmt->execute();
+        if ($stmt->get_result()->num_rows !== 1) {
+            $stmt->close();
+            BaseUI::showError("Invalid shipping address.");
+            return;
+        }
+        $stmt->close();
+        $stmt = $conn->prepare("SELECT card_id FROM credit_card_table WHERE card_id = ? AND user_id = ?");
+        $stmt->bind_param("ii", $payment_card_id, $user_id);
+        $stmt->execute();
+        if ($stmt->get_result()->num_rows !== 1) {
+            $stmt->close();
+            BaseUI::showError("Invalid payment method.");
+            return;
+        }
+        $stmt->close();
 
         // Start transaction
         $conn->begin_transaction();
@@ -104,7 +143,7 @@ class OrderController {
             $cartResult = $stmt->get_result();
 
             $cartItems = [];
-            $orderTotal = 0;
+            $orderTotal = 0.0;
             while ($row = $cartResult->fetch_assoc()) {
                 $cartItem = new CartItemEntity([
                     'product_id' => $row['product_id'],
@@ -113,7 +152,7 @@ class OrderController {
                     'product_quantity' => $row['product_quantity']
                 ]);
                 $cartItems[] = $cartItem;
-                $orderTotal += $cartItem->getProductPrice() * $cartItem->getProductQuantity();
+                $orderTotal += (float) $cartItem->getProductPrice() * (float) $cartItem->getProductQuantity();
             }
             $stmt->close();
 
@@ -155,11 +194,11 @@ class OrderController {
             $order_date = date('Y-m-d H:i:s');
             $status = 'Pending'; // Default status
 
-            $stmt = $conn->prepare("INSERT INTO order_table (user_id, order_total, created_at, order_status) VALUES (?, ?, ?, ?)");
+            $stmt = $conn->prepare("INSERT INTO order_table (user_id, order_total, created_at, order_status, address_id, card_id) VALUES (?, ?, ?, ?, ?, ?)");
             if ($stmt === false) {
                 throw new \Exception("Failed to prepare order insertion: " . $conn->error);
             }
-            $stmt->bind_param("idss", $user_id, $orderTotal, $order_date, $status);
+            $stmt->bind_param("idssii", $user_id, $orderTotal, $order_date, $status, $shipping_address_id, $payment_card_id);
             if (!$stmt->execute()) {
                 throw new \Exception("Failed to execute order insertion: " . $stmt->error);
             }
@@ -185,7 +224,7 @@ class OrderController {
             }
             $stmt->close();
 
-            // --- START NEW CODE TO UPDATE PRODUCT QUANTITIES ---
+            // Update Product Quantities
             foreach ($cartItems as $item) {
                 $product_id = $item->getProductId();
                 $ordered_quantity = $item->getProductQuantity();
@@ -220,7 +259,6 @@ class OrderController {
                 }
                 $stmt->close();
             }
-            // --- END NEW CODE TO UPDATE PRODUCT QUANTITIES ---
 
             // Clear the user's cart
             $stmt = $conn->prepare("DELETE FROM cart_table WHERE user_id = ?");
@@ -266,36 +304,36 @@ class OrderController {
         $user_id = Session::get('user_id');
         $conn = DB::getConnection();
 
-        // --- NEW: Check if database connection is valid ---
+        // Check if database connection is valid ---
         if (!$conn) {
             error_log("ERROR: getOrderDetails - Database connection failed.");
-            BaseUI::showError("Database connection error. Please try again later.");
+            BaseUI::showError("Database error.");
             return; // Stop execution
         }
 
         // Fetch order details
         $stmt = $conn->prepare("SELECT o.*, u.user_name FROM order_table o JOIN user_table u ON o.user_id = u.user_id WHERE o.order_id = ? AND o.user_id = ?");
 
-        // --- NEW: Check if statement preparation was successful ---
+        // Check if statement preparation was successful ---
         if ($stmt === false) {
             error_log("ERROR: getOrderDetails - prepare() for main order failed: " . $conn->error);
-            BaseUI::showError("Failed to prepare order details query. Database error.");
+            BaseUI::showError("Database error.");
             return; // Stop execution
         }
 
         $bind_success = $stmt->bind_param("ii", $order_id, $user_id);
-        // --- NEW: Check if parameter binding was successful ---
+        // Check if parameter binding was successful ---
         if ($bind_success === false) {
             error_log("ERROR: getOrderDetails - bind_param() for main order failed: " . $stmt->error);
-            BaseUI::showError("Failed to bind parameters for order details query. Database error.");
+            BaseUI::showError("Database error.");
             return; // Stop execution
         }
 
         $exec_success = $stmt->execute();
-        // --- NEW: Check if statement execution was successful ---
+        // Check if statement execution was successful ---
         if ($exec_success === false) {
             error_log("ERROR: getOrderDetails - execute() for main order failed: " . $stmt->error);
-            BaseUI::showError("Failed to execute order details query. Database error.");
+            BaseUI::showError("Database error.");
             return; // Stop execution
         }
 
@@ -312,11 +350,61 @@ class OrderController {
         }
 
         if ($result === null || $result->num_rows === 0) {
-            BaseUI::showNotFound("Order not found or you do not have permission to view this order.");
+            BaseUI::showError("Order not found or you do not have permission to view this order.");
             return;
         }
         $order = new OrderEntity($result->fetch_assoc());
         $stmt->close();
+
+        // Fetch shipping address/card details
+        $apiKey = getenv('STRIPE_SECRET_KEY') ?: '';
+        if (!$apiKey) {
+            error_log("ERROR: Stripe secret key not set.");
+            http_response_code(500);
+            return;
+        }
+        Stripe::setApiKey($apiKey);
+        $cardLast4 = '****'; // Default fallback
+        $card_id = $order->getCardId();
+        if ($card_id > 0) {
+            $stmt = $conn->prepare("SELECT card_number FROM credit_card_table WHERE card_id = ?");
+            if ($stmt) {
+                $stmt->bind_param("i", $card_id);
+                if ($stmt->execute()) {
+                    $result = $stmt->get_result();
+                    if ($row = $result->fetch_assoc()) {
+                        $payment_method_id = $row['card_number'];
+                        try {
+                            $paymentMethod = PaymentMethod::retrieve($payment_method_id);
+                            $card = $paymentMethod->card ?? null;
+                            $cardLast4 = ($card && isset($card->last4)) ? $card->last4 : '????';
+                        } catch (\Stripe\Exception\ApiErrorException $e) {
+                            error_log("Stripe error: " . $e->getMessage());
+                            $cardLast4 = '????';
+                        }
+                    }
+                }
+                $stmt->close();
+            }
+        }
+        $shippingAddress = null;
+        $address_id = $order->getAddressId();
+        if ($address_id > 0) {
+            $stmt = $conn->prepare("
+                SELECT * FROM shipping_address_table 
+                WHERE address_id = ?
+            ");
+            if ($stmt) {
+                $stmt->bind_param("i", $address_id);
+                if ($stmt->execute()) {
+                    $result = $stmt->get_result();
+                    if ($row = $result->fetch_assoc()) {
+                        $shippingAddress = new ShippingEntity($row);
+                    }
+                }
+                $stmt->close();
+            }
+        }
 
         // Fetch order items
         $stmt = $conn->prepare("SELECT * FROM order_item_table WHERE order_id = ?");
@@ -339,9 +427,7 @@ class OrderController {
                     if (is_object($result_items)) {
                         error_log("DEBUG: getOrderDetails - Order items query found " . $result_items->num_rows . " rows.");
                         while ($row = $result_items->fetch_assoc()) {
-                            // --- NEW DEBUGGING FOR ORDER ITEMS ---
-                            error_log("DEBUG: getOrderDetails - Fetched order item row: " . json_encode($row));
-                            // --- END NEW DEBUGGING ---
+                            error_log("DEBUG: getOrderDetails - Fetched order item row: " . (json_encode($row) ?: ''));
                             $orderItems[] = new OrderItemEntity($row);
                         }
                     } else {
@@ -352,7 +438,8 @@ class OrderController {
             $stmt->close();
         }
 
+
         $conn->close(); // Close connection at the end of the request
-        OrderUI::viewOrderDetails($order, $orderItems);
+        OrderUI::viewOrderDetails($order, $orderItems, $cardLast4, $shippingAddress);
     }
 }

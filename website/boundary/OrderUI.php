@@ -19,7 +19,7 @@ class OrderUI extends BaseUI {
      * @param OrderEntity $order
      * @param OrderItemEntity[] $orderItems
      */
-    public static function viewOrderDetails(object $order, array $orderItems) {
+    public static function viewOrderDetails(object $order, array $orderItems, $cardLast4, $shippingAddress) {
         // This will make $order and $orderItems variables available in the orderdetails.php view
         require __DIR__ . '/../views/orderdetails.php';
     }

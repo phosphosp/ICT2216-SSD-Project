@@ -36,9 +36,9 @@ while ($createdUsers < 50) {
 
     $password = password_hash("password", PASSWORD_DEFAULT);
     $contact = $faker->numberBetween(80000000, 99999999);
-
-    $stmt = $mysqli->prepare("INSERT INTO user_table (user_name, password, email, contact_number) VALUES (?, ?, ?, ?)");
-    $stmt->bind_param("sssi", $username, $password, $email, $contact);
+    $stripe_id = '';
+    $stmt = $mysqli->prepare("INSERT INTO user_table (stripe_id, user_name, password, email, contact_number) VALUES (?, ?, ?, ?, ?)");
+    $stmt->bind_param("ssssi", $stripe_id, $username, $password, $email, $contact);
     $stmt->execute();
     $newUserIds[] = $stmt->insert_id;
     $stmt->close();
