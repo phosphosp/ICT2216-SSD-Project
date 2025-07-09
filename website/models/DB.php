@@ -6,15 +6,18 @@ class DB {
 
     public static function getConnection() {
         if (self::$connection === null) {
-            $env = [];
-            if (file_exists('/var/www/.env')) {
-                $env = parse_ini_file('/var/www/.env');
+            $envType = getenv('APP_ENV') ?: 'production';  // default to production
+
+            if ($envType === 'ci') {
+                $user = getenv('MYSQL_USER') ?: 'root';
+                $pass = getenv('MYSQL_ROOT_PASSWORD') ?: 'root';
+            } else {
+                $user = getenv('MYSQL_USER') ?: 'root';
+                $pass = getenv('MYSQL_PASSWORD') ?: 'password';
             }
 
-            $host = $env['MYSQL_HOST'] ?? getenv('MYSQL_HOST') ?: '127.0.0.1';
-            $user = $env['MYSQL_USER'] ?? getenv('MYSQL_USER') ?: 'root';
-            $pass = $env['MYSQL_PASSWORD'] ?? getenv('MYSQL_PASSWORD') ?: 'password';
-            $db   = $env['MYSQL_DATABASE'] ?? getenv('MYSQL_DATABASE') ?: 'ict2216db';
+            $host = getenv('MYSQL_HOST') ?: '127.0.0.1';
+            $db = getenv('MYSQL_DATABASE') ?: 'ict2216db';
 
             self::$connection = new \mysqli($host, $user, $pass, $db);
 

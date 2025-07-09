@@ -98,6 +98,7 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
+      APP_ENV: ci
       MYSQL_HOST: 127.0.0.1
       MYSQL_USER: root
       MYSQL_ROOT_PASSWORD: root
