@@ -72,10 +72,36 @@ class ProductController {
         // Handle file upload
         $pic_path = '';
         if (isset($_FILES['product_pic']) && $_FILES['product_pic']['error'] === UPLOAD_ERR_OK) {
-            $ext = pathinfo($_FILES['product_pic']['name'], PATHINFO_EXTENSION);
-            $uuid = bin2hex(random_bytes(16)); // generate a UUID-like string
-            $pic_path = "assets/productpic/{$uuid}." . strtolower($ext);
-            move_uploaded_file($_FILES['product_pic']['tmp_name'], __DIR__ . '/../' . $pic_path);
+            // Allowed extensions and MIME types
+            $allowed_extensions = ['jpg', 'jpeg', 'png'];
+            $allowed_mime_types = ['image/jpeg', 'image/png'];
+            // Get and validate extension
+            $ext = strtolower(pathinfo($_FILES['product_pic']['name'], PATHINFO_EXTENSION));
+            if (!in_array($ext, $allowed_extensions)) {
+                BaseUI::showError("Invalid file extension.");
+                exit;
+            }
+            // Validate MIME type from file content
+            $finfo = new finfo(FILEINFO_MIME_TYPE);
+            $mime = $finfo->file($_FILES['product_pic']['tmp_name']);
+            if (!in_array($mime, $allowed_mime_types)) {
+                BaseUI::showError("Invalid file extension.");
+                exit;
+            }
+            // Validate actual image content
+            if (!getimagesize($_FILES['product_pic']['tmp_name'])) {
+                BaseUI::showError("Invalid file extension.");
+                exit;
+            }
+            // Generate UUID-based filename
+            $uuid = bin2hex(random_bytes(16));
+            $pic_path = "assets/productpic/{$uuid}.$ext";
+            $destination = __DIR__ . '/../' . $pic_path;
+            // Move file
+            if (!move_uploaded_file($_FILES['product_pic']['tmp_name'], $destination)) {
+                BaseUI::showError("Failed to upload image.");
+                exit;
+            }
         }
 
         $conn = DB::getConnection();
@@ -181,14 +207,40 @@ class ProductController {
         // Handle image upload (if product_pic is present)
         $pic_path = null;
         if (isset($_FILES['product_pic']) && $_FILES['product_pic']['error'] === UPLOAD_ERR_OK) {
-            $ext = pathinfo($_FILES['product_pic']['name'], PATHINFO_EXTENSION);
+            $allowed_extensions = ['jpg', 'jpeg', 'png'];
+            $allowed_mime_types = ['image/jpeg', 'image/png'];
+            $ext = strtolower(pathinfo($_FILES['product_pic']['name'], PATHINFO_EXTENSION));
+            if (!in_array($ext, $allowed_extensions)) {
+                BaseUI::showError("Invalid file extension.");
+                exit;
+            }
+
+            // Validate MIME type
+            $finfo = new finfo(FILEINFO_MIME_TYPE);
+            $mime = $finfo->file($_FILES['product_pic']['tmp_name']);
+            if (!in_array($mime, $allowed_mime_types)) {
+                BaseUI::showError("Invalid file extension.");
+                exit;
+            }
+
+            // Check real image content
+            if (!getimagesize($_FILES['product_pic']['tmp_name'])) {
+                BaseUI::showError("Invalid file extension.");
+                exit;
+            }
+
+            // Generate random filename and build path
             $uuid = bin2hex(random_bytes(16));
-            $pic_path = "assets/productpic/$uuid." . strtolower($ext);
+            $pic_path = "assets/productpic/$uuid.$ext";
             $destination = __DIR__ . '/../' . $pic_path;
 
             if (!move_uploaded_file($_FILES['product_pic']['tmp_name'], $destination)) {
                 BaseUI::showError("Failed to upload image.");
+                exit;
             }
+
+            // Optional: set file permissions
+            chmod($destination, 0644);
         }
 
         // Build query dynamically based on image presence

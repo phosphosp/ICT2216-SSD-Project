@@ -225,12 +225,33 @@ class UserController {
         $profile_pic_path = null;
         if (isset($_FILES['pic']) && $_FILES['pic']['error'] === UPLOAD_ERR_OK) {
             $upload_dir = __DIR__ . '/../assets/profilepic/';
-            $ext = pathinfo($_FILES['pic']['name'], PATHINFO_EXTENSION);
+            // Allowed extensions and MIME types
+            $allowed_extensions = ['jpg', 'jpeg', 'png'];
+            $allowed_mime_types = ['image/jpeg', 'image/png'];
+            // Extract extension and validate
+            $ext = strtolower(pathinfo($_FILES['pic']['name'], PATHINFO_EXTENSION));
+            if (!in_array($ext, $allowed_extensions)) {
+                BaseUI::showError("Invalid file extension.");
+                exit;
+            }
+            // Check MIME type using finfo
+            $finfo = new finfo(FILEINFO_MIME_TYPE);
+            $mime = $finfo->file($_FILES['pic']['tmp_name']);
+            if (!in_array($mime, $allowed_mime_types)) {
+                BaseUI::showError("Invalid file extension.");
+                exit;
+            }
+            // Check if it's a real image
+            if (!getimagesize($_FILES['pic']['tmp_name'])) {
+                BaseUI::showError("Invalid file extension.");
+                exit;
+            }
+            // Generate secure UUID filename
             $uuid = bin2hex(random_bytes(16));
             $filename = $uuid . '.' . $ext;
             $target_path = $upload_dir . $filename;
             $web_path = '/assets/profilepic/' . $filename;
-
+            // Move the file securely
             if (move_uploaded_file($_FILES['pic']['tmp_name'], $target_path)) {
                 $profile_pic_path = $web_path;
                 $fields[] = 'profile_pic = ?';
