@@ -67,6 +67,11 @@ class ProductController {
             exit;
         }
 
+        if ($price < 0) {
+            BaseUI::showBadRequest("Price cannot be negative.");
+            exit;
+        }
+
         // Validate CSRF Token
         if (!Session::validateCsrfToken($csrf_token)) {
             BaseUI::showError("Invalid CSRF token.");

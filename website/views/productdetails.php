@@ -147,9 +147,9 @@ Session::start();
                     </p>
 
                     <?php if (Session::get('user_id') === $review->getUserId()): ?>
-                        <div class="d-flex gap-2">
+                        <div class="d-flex gap-2 align-items-center">
                             <!-- Delete Form -->
-                            <form method="POST" action="/reviews/delete" onsubmit="return confirm('Are you sure you want to delete this review?');">
+                            <form method="POST" action="/reviews/delete" class="m-0 p-0" onsubmit="return confirm('Are you sure you want to delete this review?');">
                                 <input type="hidden" name="review_id" value="<?= $review->getReviewId() ?>">
                                 <input type="hidden" name="product_id" value="<?= htmlspecialchars((string)$product->getProductId()) ?>">
                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
