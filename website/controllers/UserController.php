@@ -235,7 +235,7 @@ class UserController {
                 exit;
             }
             // Check MIME type using finfo
-            $finfo = new finfo(FILEINFO_MIME_TYPE);
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
             $mime = $finfo->file($_FILES['pic']['tmp_name']);
             if (!in_array($mime, $allowed_mime_types)) {
                 BaseUI::showError("Invalid file extension.");

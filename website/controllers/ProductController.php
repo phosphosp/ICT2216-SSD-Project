@@ -82,7 +82,7 @@ class ProductController {
                 exit;
             }
             // Validate MIME type from file content
-            $finfo = new finfo(FILEINFO_MIME_TYPE);
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
             $mime = $finfo->file($_FILES['product_pic']['tmp_name']);
             if (!in_array($mime, $allowed_mime_types)) {
                 BaseUI::showError("Invalid file extension.");
@@ -216,7 +216,7 @@ class ProductController {
             }
 
             // Validate MIME type
-            $finfo = new finfo(FILEINFO_MIME_TYPE);
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
             $mime = $finfo->file($_FILES['product_pic']['tmp_name']);
             if (!in_array($mime, $allowed_mime_types)) {
                 BaseUI::showError("Invalid file extension.");
