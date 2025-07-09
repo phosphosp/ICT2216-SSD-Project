@@ -3,6 +3,7 @@ namespace Alimama\Controllers;
 use Alimama\Models\DB;
 use Alimama\Models\Session;
 use Alimama\Models\UserEntity;
+use Alimama\Boundary\BaseUI;
 
 class ShippingController {
     private $conn;
@@ -36,6 +37,13 @@ class ShippingController {
             return;
         }
 
+        // Validate CSRF token
+        $csrf_token = $data['csrf_token'] ?? '';
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError('Invalid CSRF Token.');
+            exit;
+        }
+
         $address_name = $data['address_name'] ?? '';
         $address = $data['address'] ?? '';
         $unit_number = $data['unit_number'] ?? '';
@@ -62,6 +70,7 @@ class ShippingController {
 
         $rawInput = file_get_contents('php://input');
 
+        // Validate inputs
         if ($rawInput === false) {
             http_response_code(400);
             echo "Failed to read input.";
@@ -69,12 +78,20 @@ class ShippingController {
         }
 
         $data = json_decode($rawInput, true);
-        $address_id = $data['address_id'] ?? null;
 
+        // Validate user/address id
+        $address_id = $data['address_id'] ?? null;
         if (!is_int($user_id) || $user_id <= 0 || !is_int($address_id) || $address_id <= 0) {
             http_response_code(400);
-            echo json_encode(['error' => 'Missing user or address ID']);
+            echo json_encode(['error' => 'Invalid address id.']);
             return;
+        }
+
+        // Validate CSRF token
+        $csrf_token = $data['csrf_token'] ?? '';
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError('Invalid CSRF Token.');
+            exit;
         }
 
         $address_name = $data['address_name'] ?? '';
@@ -93,8 +110,7 @@ class ShippingController {
             http_response_code(200);
             echo json_encode(['success' => true]);
         } else {
-            http_response_code(500);
-            echo json_encode(['error' => 'Failed to update address']);
+            BaseUI::showError("Failed to update address");
         }
     }
 
@@ -104,6 +120,7 @@ class ShippingController {
 
         $rawInput = file_get_contents('php://input');
 
+        // Validate inputs
         if ($rawInput === false) {
             http_response_code(400);
             echo "Failed to read input.";
@@ -111,12 +128,20 @@ class ShippingController {
         }
 
         $data = json_decode($rawInput, true);
-        $address_id = $data['address_id'] ?? null;
 
+        // Validate user/address id
+        $address_id = $data['address_id'] ?? null;
         if (!is_int($user_id) || $user_id <= 0 || !is_int($address_id) || $address_id <= 0) {
             http_response_code(400);
             echo json_encode(['error' => 'Missing user or address ID']);
             return;
+        }
+
+        // Validate CSRF token
+        $csrf_token = $data['csrf_token'] ?? '';
+        if (!Session::validateCsrfToken($csrf_token)) {
+            BaseUI::showError('Invalid CSRF Token.');
+            exit;
         }
 
         $stmt = $this->conn->prepare("

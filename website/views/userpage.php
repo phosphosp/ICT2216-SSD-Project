@@ -17,7 +17,7 @@ use Alimama\Models\Session;
     function submitEditAddress(event) {
         event.preventDefault();
 
-        const id = document.getElementById('edit_address_id').value;
+        const id = parseInt(document.getElementById('edit_address_id').value, 10);
         const payload = {
             address_id: id,
             address_name: document.getElementById('edit_address_name').value,

@@ -8,7 +8,6 @@ use Alimama\Models\Session;
                 <h5 class="modal-title" id="shippingAddressModalLabel">Your Shipping Addresses</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-
             <div class="modal-body">
                 <?php if (empty($shippingEntities)): ?>
                 <div class="alert alert-warning text-center">
@@ -23,7 +22,7 @@ use Alimama\Models\Session;
                         <button class="btn btn-sm btn-outline-primary"
                             data-bs-toggle="modal"
                             data-bs-target="#editAddressModal"
-                            data-id="<?= $shipping->getAddressId() ?>"
+                            data-id=<?= $shipping->getAddressId() ?>
                             data-name="<?= htmlspecialchars($shipping->getAddressName(), ENT_QUOTES) ?>"
                             data-address="<?= htmlspecialchars($shipping->getAddress(), ENT_QUOTES) ?>"
                             data-unit="<?= htmlspecialchars($shipping->getUnitNumber(), ENT_QUOTES) ?>"
