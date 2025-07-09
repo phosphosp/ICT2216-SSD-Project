@@ -1,8 +1,3 @@
-x-bw-env: &bw-env
-  # We use an anchor to avoid repeating the same settings for both services
-  API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24" # Make sure to set the correct IP range so the scheduler can send the configuration to the instance
-  DATABASE_URI: "${DATABASE_URI}" # Remember to set a stronger password for the database
-
 services:
   nginx:
     image: nginx:alpine # lightweight Nginx image to serve PHP files via fastcgi_pass
@@ -19,6 +14,7 @@ services:
       context: . # build PHP container using Dockerfile in current directory
     environment:
       - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY}
     volumes:
       - ./website:/var/www/html # mount source code into PHP container
       - ./.env:/var/www/.env # mount project-level .env file securely (outside web root)

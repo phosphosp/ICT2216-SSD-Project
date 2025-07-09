@@ -12,7 +12,7 @@ use Alimama\Models\Session;
     <script src="https://js.stripe.com/v3/"></script>
     <title>Alimama</title>
     <script>
-    const stripe = Stripe('pk_test_51RhkkmQLo16kaLkig4A9pu0o0xFOvuRTLWHVLvVY1p3WsHE5X9A93yCOBbn77knjFQXs7MYRIPj3DIoKR8EWyFJY00OKLBV9YZ');
+    const stripe = Stripe('<?= getenv('STRIPE_PUBLISHABLE_KEY')?>');
     // Fetch functions
     function submitEditAddress(event) {
         event.preventDefault();
