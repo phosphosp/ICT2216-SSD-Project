@@ -86,7 +86,11 @@ Session::start();
                 <h1 class="mb-2"><?= htmlspecialchars($product->getProductName()) ?></h1>
                 <h3 class="text-success mb-3">SGD$<?= number_format($product->getProductPrice(), 2) ?></h3>
                 <p class="text-muted">Uploaded by <strong><?= htmlspecialchars($product->getUsername()) ?></strong></p>
-                <p class="text-muted">Only <strong><?= htmlspecialchars((string)$product->getProductInventory()) ?></strong> left!</p>
+                <?php if ($product->getProductInventory() == 0): ?>
+                    <p class="text-danger"><strong>Out of Stock!</strong></p>
+                <?php else: ?>
+                    <p class="text-muted">Only <strong><?= htmlspecialchars((string)$product->getProductInventory()) ?></strong> left!</p>
+                <?php endif; ?>
                 <p><?= nl2br(htmlspecialchars($product->getProductDescription())) ?></p>
 
                 <!-- Buttons -->
@@ -143,9 +147,9 @@ Session::start();
                     </p>
 
                     <?php if (Session::get('user_id') === $review->getUserId()): ?>
-                        <div class="d-flex gap-2">
+                        <div class="d-flex gap-2 align-items-center">
                             <!-- Delete Form -->
-                            <form method="POST" action="/reviews/delete" onsubmit="return confirm('Are you sure you want to delete this review?');">
+                            <form method="POST" action="/reviews/delete" class="m-0 p-0" onsubmit="return confirm('Are you sure you want to delete this review?');">
                                 <input type="hidden" name="review_id" value="<?= $review->getReviewId() ?>">
                                 <input type="hidden" name="product_id" value="<?= htmlspecialchars((string)$product->getProductId()) ?>">
                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::getCsrfToken()) ?>">
@@ -217,7 +221,7 @@ Session::start();
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Inventory</label>
-                    <input type="number" id="edit_product_inventory" class="form-control" value="<?= $product->getProductInventory() ?>" required>
+                    <input type="number" id="edit_product_inventory" class="form-control" value="<?= $product->getProductInventory() ?>" required min="0">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Replace Product Image</label>

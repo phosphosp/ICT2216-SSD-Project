@@ -84,7 +84,7 @@ Session::start(); // start session
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Inventory</label>
-                            <input type="number" name="product_inventory" class="form-control" required>
+                            <input type="number" name="product_inventory" class="form-control" required min="0">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Product Image</label>
