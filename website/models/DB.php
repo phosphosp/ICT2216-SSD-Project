@@ -13,7 +13,7 @@ class DB {
 
             $host = $env['MYSQL_HOST'] ?? getenv('MYSQL_HOST') ?: '127.0.0.1';
             $user = $env['MYSQL_USER'] ?? getenv('MYSQL_USER') ?: 'root';
-            $pass = $env['MYSQL_ROOT_PASSWORD'] ?? getenv('MYSQL_ROOT_PASSWORD') ?: 'root';
+            $pass = $env['MYSQL_PASSWORD'] ?? getenv('MYSQL_PASSWORD') ?: 'password';
             $db   = $env['MYSQL_DATABASE'] ?? getenv('MYSQL_DATABASE') ?: 'ict2216db';
 
             self::$connection = new \mysqli($host, $user, $pass, $db);
