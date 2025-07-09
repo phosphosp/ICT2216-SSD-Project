@@ -1,12 +1,12 @@
 <?php
 namespace Alimama\Controllers;
 
-// Catch any unhandled errors and redirect them to a general error page. (comment out if affecting testing.)
-error_reporting(E_ALL);//Remove if needed
+// Catch any unhandled errors and redirect them to a general error page.
+error_reporting(E_ERROR | E_WARNING | E_PARSE);//Report only critical errors
 ini_set('display_errors', 0); // Disable displaying errors on the screen
 
 /** @psalm-suppress UnusedClosureParam */
-set_error_handler(function($errno, $errstr, $errfile, $errline) { //Global error handeler
+set_error_handler(function($errno, $errstr, $errfile, $errline) { //Global error handler
     header("Location: /error");
     exit();
 });
