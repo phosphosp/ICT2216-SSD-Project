@@ -15,7 +15,24 @@
 | Joel Chan Wen Jun | 2301874 | [@Joel](https://github.com/JoelChan10) |
 
 ## Overview
-TBA
+Alimama is a sleek and secure PHP-based eCommerce web application designed to streamline the online shopping experience for both customers and sellers. Built with simplicity, scalability, and security in mind, Alimama offers all the essential features of a modern online store—packed into a clean and intuitive interface.
+
+## ✨ Features
+
+- 🛒 **Product Browsing & Search**  
+  Discover items with advanced search and category filters.
+
+- 👤 **User Registration & Login**  
+  Secure account creation, login, and session management.
+
+- 📦 **Cart & Checkout System**  
+  Add products to cart, adjust quantities, and place orders easily.
+
+- 💳 **Stripe Payment Integration**  
+  Seamless and secure online payments.
+
+- 🔐 **Security Best Practices**  
+  Input validation, CSRF protection, and secure password handling.
 
 ## Setup Instructions
 
